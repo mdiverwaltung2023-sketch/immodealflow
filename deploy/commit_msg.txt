@@ -1,1 +1,1 @@
-Versteigerungen: taeglicher Abruf der amtlichen Terminliste NRW (ZVG-Portal) als Katalog unter /auctions, Termine per Klick in die eigenen Deals uebernehmen; Tabelle ZvgListing, lib/zvg.ts, Endpunkte /zvg, /zvg/:id/uebernehmen, /admin/zvg/sync
+Versteigerungen: Abruf vom ZVG-Portal robuster (node:https, erst IPv4, dann Standard, 60 s Zeitlimit, Latin-1-Dekodierung), Fehlschlag wird nach 10 Minuten wiederholt (max. 5x), genauer Fehlercode im Log, Admin sieht letzten Fehler und Knopf Jetzt abrufen unter /auctions

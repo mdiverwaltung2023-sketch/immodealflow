@@ -29,6 +29,10 @@ type Antwort = {
   zaehler: { mfh: number; wohnung: number; haus: number; sonstige: number };
   gesamt: number;
   items: Item[];
+  abrufGestoert?: boolean;
+  istAdmin?: boolean;
+  abrufFehler?: string | null;
+  abrufVersuchAm?: string | null;
 };
 
 const ARTEN: { key: string; label: string }[] = [
@@ -75,6 +79,8 @@ export default function ZvgFeed() {
   const [laedt, setLaedt] = useState(true);
   const [holt, setHolt] = useState<string | null>(null);
   const [mehr, setMehr] = useState(false);
+  const [ruftAb, setRuftAb] = useState(false);
+  const [abrufInfo, setAbrufInfo] = useState<string | null>(null);
 
   const laden = useCallback(async () => {
     setLaedt(true);
@@ -105,6 +111,24 @@ export default function ZvgFeed() {
     } catch (e) {
       setFehler(e instanceof Error ? e.message : "Übernehmen fehlgeschlagen");
       setHolt(null);
+    }
+  }
+
+  // Nur Admin: Abruf vom Portal sofort ausloesen (sonst laeuft er einmal taeglich von selbst).
+  async function jetztAbrufen() {
+    setRuftAb(true);
+    setAbrufInfo(null);
+    setFehler(null);
+    try {
+      const res = await apiFetch("/admin/zvg/sync", { method: "POST" });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; gelesen?: number; neu?: number };
+      if (!res.ok) throw new Error(j.error || `Abruf fehlgeschlagen (${res.status})`);
+      setAbrufInfo(`Abruf erledigt: ${j.gelesen ?? 0} Termine gelesen, ${j.neu ?? 0} neu.`);
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : "Abruf fehlgeschlagen");
+    } finally {
+      setRuftAb(false);
+      void laden();
     }
   }
 
@@ -144,13 +168,41 @@ export default function ZvgFeed() {
 
       {fehler ? <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{fehler}</div> : null}
 
+      {daten?.istAdmin ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+          <div className="min-w-0 text-xs text-zinc-600">
+            <div className="font-medium text-zinc-800">Abruf vom Portal (nur für Admins sichtbar)</div>
+            {abrufInfo ? <div className="mt-0.5 text-emerald-700">{abrufInfo}</div> : null}
+            {daten.abrufFehler ? (
+              <div className="mt-0.5 break-words text-red-700">
+                Letzter Versuch{daten.abrufVersuchAm ? ` ${termin(daten.abrufVersuchAm)}` : ""} fehlgeschlagen: {daten.abrufFehler}
+              </div>
+            ) : !abrufInfo ? (
+              <div className="mt-0.5">
+                {daten.stand ? `Letzter erfolgreicher Abruf: ${termin(daten.stand)}.` : "Noch kein erfolgreicher Abruf."}
+              </div>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={jetztAbrufen}
+            disabled={ruftAb}
+            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {ruftAb ? "Ruft ab … (bis zu 2 Minuten)" : "Jetzt abrufen"}
+          </button>
+        </div>
+      ) : null}
+
       {laedt && !daten ? (
         <div className="mt-6 text-sm text-zinc-500">Lade Termine …</div>
       ) : items.length === 0 ? (
         <div className="mt-6 rounded-xl bg-zinc-50 px-4 py-6 text-center text-sm text-zinc-500">
           {daten?.stand
             ? "In dieser Auswahl steht gerade kein Termin an."
-            : "Die Terminliste wird gerade zum ersten Mal abgerufen. Bitte in ein paar Minuten noch einmal nachsehen."}
+            : daten?.abrufGestoert
+              ? "Die Terminliste konnte noch nicht vom Portal der Gerichte abgerufen werden. Der Abruf wird automatisch wiederholt."
+              : "Die Terminliste wird gerade zum ersten Mal abgerufen. Bitte in ein paar Minuten noch einmal nachsehen."}
         </div>
       ) : (
         <div className={`mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${laedt ? "opacity-60" : ""}`}>

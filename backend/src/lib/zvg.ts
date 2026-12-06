@@ -12,6 +12,7 @@
 //    steht nicht in der Liste. Das sagt die Oberflaeche dazu.
 //  - Bricht der Abruf ab oder liefert auffaellig wenig, bleibt der Bestand unveraendert.
 
+import https from "node:https";
 import { prisma } from "./prisma.js";
 
 export type ZvgRow = {
@@ -135,20 +136,86 @@ export function parseZvgList(html: string, land = "nw"): ZvgRow[] {
   return out;
 }
 
-export async function fetchZvgList(land = "nw"): Promise<ZvgRow[]> {
-  const body = new URLSearchParams({ ger_name: "-- Alle Amtsgerichte --", order_by: "2", land_abk: land, ger_id: "0" });
-  const res = await fetch(`${BASE}/index.php?button=Suchen&all=1`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": "InfinityOikos/1.0 (taeglicher Abruf der Terminliste; https://infinityoikos.com)",
-      Accept: "text/html"
-    },
-    body,
-    signal: AbortSignal.timeout(90_000)
+/** Macht aus einem Netzwerkfehler einen lesbaren Text samt Fehlercode (ETIMEDOUT, ENETUNREACH, …).
+ *  "fetch failed" allein sagt nichts; der eigentliche Grund steckt im Code bzw. in den Einzelfehlern. */
+export function fehlerText(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const mitCode = e as Error & { code?: string; errors?: unknown[]; cause?: unknown };
+  const teile: string[] = [];
+  if (e.message) teile.push(e.message);
+  if (mitCode.code && !e.message.includes(mitCode.code)) teile.push(`Code ${mitCode.code}`);
+  if (Array.isArray(mitCode.errors)) {
+    const einzel = mitCode.errors.map((x) => fehlerText(x)).filter(Boolean);
+    if (einzel.length > 0) teile.push(`(${einzel.join("; ")})`);
+  }
+  if (mitCode.cause) teile.push(`Ursache: ${fehlerText(mitCode.cause)}`);
+  return teile.join(" ") || "unbekannter Fehler";
+}
+
+/** Das Portal liefert teils ISO-8859-1, obwohl der Kopf UTF-8 nennt: erst streng UTF-8, sonst Latin-1. */
+function dekodiere(buf: Buffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buf);
+  }
+}
+
+/** Eine POST-Abfrage ans Portal ueber node:https. family 4 = nur IPv4 (viele Hoster haben ausgehend
+ *  kein IPv6, dann haengt der Verbindungsaufbau), family 0 = das System entscheidet. */
+function portalPost(pfad: string, body: string, family: 0 | 4): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: "www.zvg-portal.de",
+        path: pfad,
+        method: "POST",
+        family,
+        timeout: 60_000,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Length": Buffer.byteLength(body),
+          "User-Agent": "InfinityOikos/1.0 (taeglicher Abruf der Terminliste; https://infinityoikos.com)",
+          Referer: `${BASE}/index.php?button=Termine%20suchen`,
+          Accept: "text/html"
+        }
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          reject(new Error(`ZVG-Portal antwortet mit HTTP ${res.statusCode}`));
+          return;
+        }
+        const teile: Buffer[] = [];
+        res.on("data", (c: Buffer) => teile.push(c));
+        res.on("end", () => resolve(Buffer.concat(teile)));
+        res.on("error", reject);
+      }
+    );
+    req.on("timeout", () => {
+      req.destroy(Object.assign(new Error("keine Antwort vom ZVG-Portal innerhalb von 60 Sekunden"), { code: "ZEITLIMIT" }));
+    });
+    req.on("error", reject);
+    req.end(body);
   });
-  if (!res.ok) throw new Error(`ZVG-Portal antwortet mit HTTP ${res.status}`);
-  return parseZvgList(await res.text(), land);
+}
+
+export async function fetchZvgList(land = "nw"): Promise<ZvgRow[]> {
+  const body = new URLSearchParams({
+    ger_name: "-- Alle Amtsgerichte --", order_by: "2", land_abk: land, ger_id: "0"
+  }).toString();
+  const pfad = "/index.php?button=Suchen&all=1";
+  let buf: Buffer;
+  try {
+    buf = await portalPost(pfad, body, 4);
+  } catch (erster) {
+    try {
+      buf = await portalPost(pfad, body, 0);
+    } catch (zweiter) {
+      throw new Error(`Portal nicht erreichbar – IPv4: ${fehlerText(erster)} | Standard: ${fehlerText(zweiter)}`);
+    }
+  }
+  return parseZvgList(dekodiere(buf), land);
 }
 
 export function artGruppe(objectType: string): "mfh" | "wohnung" | "haus" | "sonstige" {
@@ -160,11 +227,18 @@ export function artGruppe(objectType: string): "mfh" | "wohnung" | "haus" | "son
 
 let laeuft = false;
 
+// Stand des letzten Abrufversuchs (nur im Speicher; nach einem Neustart leer bis zum naechsten Versuch).
+const abruf: { versuchAm: Date | null; fehler: string | null } = { versuchAm: null, fehler: null };
+export function zvgStatus(): { versuchAm: Date | null; fehler: string | null; laeuft: boolean } {
+  return { ...abruf, laeuft };
+}
+
 /** Abruf + Abgleich. Fehlende Eintraege werden nur dann als "nicht mehr im Portal" markiert,
  *  wenn der Abruf plausibel vollstaendig war. */
 export async function syncZvg(land = "nw"): Promise<{ gelesen: number; neu: number; entfernt: number }> {
   if (laeuft) return { gelesen: 0, neu: 0, entfernt: 0 };
   laeuft = true;
+  abruf.versuchAm = new Date();
   try {
     const start = new Date();
     const rows = await fetchZvgList(land);
@@ -189,25 +263,40 @@ export async function syncZvg(land = "nw"): Promise<{ gelesen: number; neu: numb
       where: { land, active: true, lastSeenAt: { lt: start } },
       data: { active: false }
     });
+    abruf.fehler = null;
     return { gelesen: rows.length, neu, entfernt: weg.count };
+  } catch (e) {
+    abruf.fehler = fehlerText(e);
+    throw new Error(abruf.fehler);
   } finally {
     laeuft = false;
   }
 }
 
 /** Einmal am Tag abrufen. Prueft alle 3 Stunden, ob der letzte Abruf aelter als 20 Stunden ist
- *  (uebersteht Neustarts, ohne mehrfach am Tag abzurufen). Abschalten: ZVG_SYNC=off */
+ *  (uebersteht Neustarts, ohne mehrfach am Tag abzurufen). Schlaegt ein Abruf fehl, wird er
+ *  nach 10 Minuten wiederholt, hoechstens 5-mal; danach greift wieder der 3-Stunden-Takt.
+ *  Abschalten: ZVG_SYNC=off */
 export function startZvgScheduler(): void {
   if ((process.env.ZVG_SYNC || "").toLowerCase() === "off") return;
+  let fehlversuche = 0;
   const lauf = async () => {
     try {
       const letzter = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
       const t = letzter._max.lastSeenAt?.getTime() ?? 0;
       if (Date.now() - t < 20 * 3600 * 1000) return;
       const r = await syncZvg("nw");
+      fehlversuche = 0;
       console.log(`[zvg] Abruf NRW: ${r.gelesen} gelesen, ${r.neu} neu, ${r.entfernt} nicht mehr im Portal`);
     } catch (e) {
-      console.error("[zvg] Abruf fehlgeschlagen:", e instanceof Error ? e.message : e);
+      console.error("[zvg] Abruf fehlgeschlagen:", fehlerText(e));
+      if (fehlversuche < 5) {
+        fehlversuche++;
+        console.error(`[zvg] neuer Versuch in 10 Minuten (${fehlversuche}/5)`);
+        setTimeout(lauf, 10 * 60 * 1000);
+      } else {
+        fehlversuche = 0;
+      }
     }
   };
   setTimeout(lauf, 90_000);

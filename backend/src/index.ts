@@ -34,7 +34,7 @@ import {
 } from "./lib/claude.js";
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
-import { artGruppe, nahGerichte, startZvgScheduler, syncZvg } from "./lib/zvg.js";
+import { artGruppe, nahGerichte, startZvgScheduler, syncZvg, zvgStatus } from "./lib/zvg.js";
 import { verifyToken } from "@clerk/backend";
 import {
   countActiveListings,
@@ -1093,6 +1093,8 @@ app.get("/zvg", async (req, res) => {
     take: 1500
   });
   const stand = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
+  const ich = await prisma.user.findUnique({ where: { id: req.userId! }, select: { isAdmin: true } });
+  const abruf = zvgStatus();
 
   const zaehler = { mfh: 0, wohnung: 0, haus: 0, sonstige: 0 };
   const items = [];
@@ -1124,7 +1126,12 @@ app.get("/zvg", async (req, res) => {
     gerichte: region === "nah" ? nah.length : null,
     zaehler,
     gesamt: items.length,
-    items: items.slice(0, 400)
+    items: items.slice(0, 400),
+    // Abruf-Zustand: alle sehen nur, DASS er gestoert ist; den Fehlertext sieht nur der Admin.
+    abrufGestoert: !!abruf.fehler,
+    istAdmin: !!ich?.isAdmin,
+    abrufFehler: ich?.isAdmin ? abruf.fehler : null,
+    abrufVersuchAm: ich?.isAdmin && abruf.versuchAm ? abruf.versuchAm.toISOString() : null
   });
 });
 
@@ -1175,6 +1182,7 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
 app.post("/admin/zvg/sync", async (req, res) => {
   const u = await prisma.user.findUnique({ where: { id: req.userId! }, select: { isAdmin: true } });
   if (!u?.isAdmin) return res.status(403).json({ error: "Nur für Admins" });
+  if (zvgStatus().laeuft) return res.status(409).json({ error: "Ein Abruf läuft bereits. Bitte in einer Minute neu laden." });
   try {
     return res.json(await syncZvg("nw"));
   } catch (e) {
