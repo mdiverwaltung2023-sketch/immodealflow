@@ -266,6 +266,35 @@ enum UserPlan {
   SELLER_PRO
 }
 
+// Oeffentlicher Katalog der Zwangsversteigerungen (taeglicher Abruf vom
+// ZVG-Portal der Justiz, lib/zvg.ts). Gehoert keinem Nutzer: jeder
+// angemeldete Nutzer sieht die Liste unter /auctions und kann einen Termin
+// in seine eigenen Deals uebernehmen (dann entsteht Property + AuctionInfo).
+model ZvgListing {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zvgId         String    @unique // Kennung des Portals
+  land          String    @default("nw")
+  court         String    // Amtsgericht, z. B. "Krefeld"
+  caseNumber    String?   // Aktenzeichen
+  objectType    String    // z. B. "Mehrfamilienhaus" oder "Garage, Einfamilienhaus"
+  address       String?
+  plz           String?
+  city          String?
+  marketValue   Int?      // Verkehrswert in EUR
+  auctionDate   DateTime?
+  sourceUpdated String?   // "letzte Aktualisierung" laut Portal
+  detailUrl     String
+
+  active     Boolean  @default(true) // false = steht nicht mehr im Portal
+  lastSeenAt DateTime @default(now())
+
+  @@index([active, auctionDate])
+  @@index([court])
+}
+
 // Phase O — Oikos Capital Layer: persistente Finanzierungsanfrage.
 // Lebenszyklus eines Finanzierungsvorgangs vom Anlegen bis zur Zusage/Absage.
 enum FinancingRequestStatus {

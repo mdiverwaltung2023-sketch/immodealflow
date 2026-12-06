@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PropertyListItemSchema, AUCTION_TYPE_LABELS } from "@/lib/api";
 import { apiGet } from "@/lib/api-server";
 import { Card } from "@/components/ui";
+import ZvgFeed from "./ZvgFeed";
 
 const PropertiesSchema = z.array(PropertyListItemSchema);
 
@@ -82,6 +83,10 @@ export default async function AuctionsPage({
           Versteigerung importieren
         </Link>
       </div>
+
+      <ZvgFeed />
+
+      <div className="pt-2 text-lg font-semibold text-zinc-900">Meine Versteigerungen</div>
 
       <Card title={`Anstehend (${upcoming.length})`}>
         {upcoming.length === 0 ? (

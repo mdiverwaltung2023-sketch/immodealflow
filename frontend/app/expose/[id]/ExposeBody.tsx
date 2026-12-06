@@ -329,21 +329,6 @@ export function ExposeBody({ data }: { data: ExposeViewData }) {
                   </div>
                 ) : null}
 
-                {expose.risks.length ? (
-                  <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/60 p-4">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">
-                      Transparent geprüft
-                    </div>
-                    <ul className="mt-2 space-y-1">
-                      {expose.risks.map((r, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-zinc-600">
-                          <span className="mt-0.5 text-amber-500">•</span>
-                          <span>{r}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
               </div>
               <p className="mt-2 text-[10px] text-zinc-400">
                 KI-gestützte Einschätzung auf Basis der Objektdaten – keine Zusicherung. Stand: {today}.

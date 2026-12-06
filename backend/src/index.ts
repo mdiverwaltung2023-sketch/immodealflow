@@ -34,6 +34,7 @@ import {
 } from "./lib/claude.js";
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
+import { artGruppe, nahGerichte, startZvgScheduler, syncZvg } from "./lib/zvg.js";
 import { verifyToken } from "@clerk/backend";
 import {
   countActiveListings,
@@ -415,6 +416,8 @@ app.use("/admin", requireAuth);
 // (Sichtbarkeits-Gate, keine anonymen Kontaktdaten). Eigene Gesuche
 // laufen unter /me und sind dort bereits durch requireAuth geschuetzt.
 app.use("/coinvest", requireAuth);
+// Katalog der Zwangsversteigerungen (taeglicher Abruf, lib/zvg.ts): nur eingeloggt.
+app.use("/zvg", requireAuth);
 // /import/* wird gleich pro-Endpoint gehandhabt (siehe weiter unten).
 
 const DealStatusEnum = z.enum([
@@ -1067,6 +1070,116 @@ app.post("/import/auction-list", bookmarkletCors, requireAuth, async (req, res) 
     detectedType: auctionType,
     propertyIds: importedIds
   });
+});
+
+// ============================================================
+// Zwangsversteigerungen – Katalog aus dem taeglichen Abruf (lib/zvg.ts)
+// ============================================================
+
+// GET /zvg?region=nah|alle&art=mfh|wohnung|haus|alle&q=...
+app.get("/zvg", async (req, res) => {
+  const region = req.query.region === "alle" ? "alle" : "nah";
+  const art = typeof req.query.art === "string" ? req.query.art : "alle";
+  const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase().slice(0, 80) : "";
+  const nah = nahGerichte();
+
+  const alle = await prisma.zvgListing.findMany({
+    where: {
+      active: true,
+      auctionDate: { gte: new Date() },
+      ...(region === "nah" ? { court: { in: nah } } : {})
+    },
+    orderBy: { auctionDate: "asc" },
+    take: 1500
+  });
+  const stand = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
+
+  const zaehler = { mfh: 0, wohnung: 0, haus: 0, sonstige: 0 };
+  const items = [];
+  for (const r of alle) {
+    const gruppe = artGruppe(r.objectType);
+    if (q && !`${r.objectType} ${r.address ?? ""} ${r.court} ${r.caseNumber ?? ""}`.toLowerCase().includes(q)) continue;
+    zaehler[gruppe]++;
+    if (art !== "alle" && art !== gruppe) continue;
+    items.push({
+      id: r.id,
+      court: r.court,
+      caseNumber: r.caseNumber,
+      objectType: r.objectType,
+      gruppe,
+      address: r.address,
+      plz: r.plz,
+      city: r.city,
+      marketValue: r.marketValue,
+      // Wertgrenzen im ersten Termin (§ 85a, § 74a ZVG) – reine Rechnung aus dem Verkehrswert
+      halb: r.marketValue ? Math.round(r.marketValue * 0.5) : null,
+      sieben: r.marketValue ? Math.round(r.marketValue * 0.7) : null,
+      auctionDate: r.auctionDate ? r.auctionDate.toISOString() : null,
+      detailUrl: r.detailUrl
+    });
+  }
+  return res.json({
+    stand: stand._max.lastSeenAt ? stand._max.lastSeenAt.toISOString() : null,
+    region,
+    gerichte: region === "nah" ? nah.length : null,
+    zaehler,
+    gesamt: items.length,
+    items: items.slice(0, 400)
+  });
+});
+
+// POST /zvg/:id/uebernehmen – Termin in die eigenen Deals holen (Property + AuctionInfo).
+app.post("/zvg/:id/uebernehmen", async (req, res) => {
+  const z = await prisma.zvgListing.findUnique({ where: { id: req.params.id } });
+  if (!z) return res.status(404).json({ error: "Termin nicht gefunden" });
+
+  const schonDa = await prisma.property.findFirst({
+    where: { ownerId: req.userId!, auction: { is: { sourceUrl: z.detailUrl } } },
+    select: { id: true }
+  });
+  if (schonDa) return res.json({ propertyId: schonDa.id, neu: false });
+
+  const hauptArt = z.objectType.split(",")[0].trim();
+  const property = await prisma.property.create({
+    data: {
+      title: `${hauptArt}${z.city ? ` in ${z.city}` : ""}`.slice(0, 190),
+      // Platzhalter bis zur eigenen Kalkulation: 70 % des Verkehrswerts. Miete und Flaeche
+      // stehen nicht in der Terminliste – die traegt der Nutzer nach, dann rechnet das Bietlimit.
+      price: z.marketValue ? Math.round(z.marketValue * 0.7) : 50_000,
+      rent: 0,
+      location: z.address || z.court,
+      size: 50,
+      dealType: "AUCTION",
+      ownerId: req.userId!,
+      auction: {
+        create: {
+          auctionType: "ZVG",
+          caseNumber: z.caseNumber,
+          marketValue: z.marketValue,
+          auctionDate: z.auctionDate,
+          auctionLocation: `Amtsgericht ${z.court}`,
+          sourceUrl: z.detailUrl,
+          rawText: null,
+          bidLimit: null,
+          bidLimitNeutral: null,
+          notes: "Aus der Terminliste übernommen. Miete und Wohnfläche bitte aus dem Gutachten nachtragen – dann wird das Bietlimit berechnet."
+        }
+      }
+    },
+    select: { id: true }
+  });
+  return res.status(201).json({ propertyId: property.id, neu: true });
+});
+
+// POST /admin/zvg/sync – Abruf sofort starten (nur Admin; sonst laeuft er einmal taeglich von selbst).
+app.post("/admin/zvg/sync", async (req, res) => {
+  const u = await prisma.user.findUnique({ where: { id: req.userId! }, select: { isAdmin: true } });
+  if (!u?.isAdmin) return res.status(403).json({ error: "Nur für Admins" });
+  try {
+    return res.json(await syncZvg("nw"));
+  } catch (e) {
+    return res.status(502).json({ error: e instanceof Error ? e.message : "Abruf fehlgeschlagen" });
+  }
 });
 
 app.post("/properties/:id/recompute-bid-limit", async (req, res) => {
@@ -7624,6 +7737,7 @@ app.get("/me/trust-score", async (req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 4000);
+startZvgScheduler();
 app.listen(port, () => {
   console.log("DealFlow AI API listening on http://localhost:" + port);
 });
