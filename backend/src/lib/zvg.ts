@@ -302,3 +302,181 @@ export function startZvgScheduler(): void {
   setTimeout(lauf, 90_000);
   setInterval(lauf, 3 * 3600 * 1000);
 }
+
+// ============================================================
+// Bekanntmachung (Detailseite) und Anhaenge (Gutachten, Fotos, Expose)
+// ============================================================
+// Marco 07.12.2026: Der Link "Bekanntmachung" zeigte nur "error". Grund (am Portal geprueft):
+// Detailseite und Anhaenge liefert das Portal nur aus, wenn der Aufruf als Referer eine Seite des
+// Portals selbst traegt. Ein Link aus Oikos kann das nie erfuellen. Darum holt unser Server die
+// Seite (mit Portal-Referer) und Oikos zeigt sie selbst an; PDFs reichen wir durch.
+
+export type ZvgAnhang = { fileId: string; art: string; name: string; groesse: string | null };
+export type ZvgDetail = {
+  zvgId: string;
+  land: string;
+  aktenzeichen: string | null;
+  aktualisiert: string | null;
+  art: string | null;            // "Zwangsversteigerung zum Zwecke der Aufhebung der Gemeinschaft" o. ae.
+  teilungsversteigerung: boolean;
+  grundbuch: string | null;
+  objekt: string | null;
+  lage: string | null;
+  beschreibung: string | null;   // Klartext mit Zeilenumbruechen
+  verkehrswert: number | null;
+  verkehrswertText: string | null;
+  termin: string | null;         // ISO
+  terminText: string | null;
+  ort: string | null;
+  gerichtUrl: string | null;
+  wohnflaeche: number | null;    // aus der Beschreibung gelesen, falls genannt
+  grundstueck: number | null;
+  baujahr: number | null;
+  anhaenge: ZvgAnhang[];
+  quelle: string;
+};
+
+function portalGet(pfad: string, family: 0 | 4): Promise<{ buf: Buffer; typ: string }> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: "www.zvg-portal.de",
+        path: pfad,
+        method: "GET",
+        family,
+        timeout: 45_000,
+        headers: {
+          "User-Agent": "InfinityOikos/1.0 (Anzeige der Bekanntmachung; https://infinityoikos.com)",
+          Referer: `${BASE}/index.php?button=Suchen&all=1`,
+          Accept: "text/html,application/pdf,*/*"
+        }
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          reject(new Error(`ZVG-Portal antwortet mit HTTP ${res.statusCode}`));
+          return;
+        }
+        const teile: Buffer[] = [];
+        res.on("data", (c: Buffer) => teile.push(c));
+        res.on("end", () => resolve({ buf: Buffer.concat(teile), typ: String(res.headers["content-type"] || "") }));
+        res.on("error", reject);
+      }
+    );
+    req.on("timeout", () => req.destroy(Object.assign(new Error("keine Antwort vom ZVG-Portal"), { code: "ZEITLIMIT" })));
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function portalHole(pfad: string): Promise<{ buf: Buffer; typ: string }> {
+  try {
+    return await portalGet(pfad, 4);
+  } catch (erster) {
+    try {
+      return await portalGet(pfad, 0);
+    } catch (zweiter) {
+      throw new Error(`Portal nicht erreichbar – IPv4: ${fehlerText(erster)} | Standard: ${fehlerText(zweiter)}`);
+    }
+  }
+}
+
+function qm(s: string, wort: RegExp): number | null {
+  const m = s.match(new RegExp(wort.source + "[^0-9]{0,40}?(\\d{1,3}(?:\\.\\d{3})*(?:,\\d+)?)\\s*(?:qm|m²|m2|Quadratmeter)", "i"));
+  if (!m) return null;
+  const n = Number((m[1] ?? "").replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+export function parseZvgDetail(html: string, zvgId: string, land: string): ZvgDetail {
+  const quelle = `${BASE}/index.php?button=showZvg&zvg_id=${zvgId}&land_abk=${land}`;
+  const d: ZvgDetail = {
+    zvgId, land, aktenzeichen: null, aktualisiert: null, art: null, teilungsversteigerung: false,
+    grundbuch: null, objekt: null, lage: null, beschreibung: null, verkehrswert: null, verkehrswertText: null,
+    termin: null, terminText: null, ort: null, gerichtUrl: null, wohnflaeche: null, grundstueck: null,
+    baujahr: null, anhaenge: [], quelle
+  };
+  const tabelle = html.match(/<table[^>]*id=["']?anzeige[\s\S]*?<\/table>/i)?.[0] ?? html;
+  const zeilen = tabelle.match(/<tr[\s\S]*?<\/tr>/gi) ?? [];
+  let erste = true;
+  for (const tr of zeilen) {
+    const zellen = tr.match(/<td[^>]*>[\s\S]*?<\/td>/gi) ?? [];
+    if (zellen.length < 2) continue;
+    const z0 = zellen[0] ?? "";
+    const z1 = zellen[1] ?? "";
+    const roh = z1.replace(/^<td[^>]*>/i, "").replace(/<\/td>$/i, "");
+    if (erste) {
+      erste = false;
+      d.aktenzeichen = text(z0) || null;
+      d.aktualisiert = text(z1).replace(/^\(letzte Aktualisierung:?\s*/i, "").replace(/\)$/, "") || null;
+      continue;
+    }
+    const kopf = text(z0).replace(/:$/, "").replace(/\s+in\s+€$/, "").trim();
+    const wert = text(z1);
+    if (/^Art der Versteigerung/i.test(kopf)) d.art = wert || null;
+    else if (/^Grundbuch/i.test(kopf)) d.grundbuch = wert || null;
+    else if (/^Objekt\/Lage/i.test(kopf)) {
+      const i = wert.indexOf(": ");
+      d.objekt = (i > 0 ? wert.slice(0, i) : wert).trim() || null;
+      d.lage = i > 0 ? wert.slice(i + 2).trim() || null : null;
+    } else if (/^Beschreibung/i.test(kopf)) {
+      d.beschreibung = entities(roh.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " "))
+        .split("\n").map((z) => z.replace(/\s+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim() || null;
+    } else if (/^Verkehrswert/i.test(kopf)) {
+      d.verkehrswertText = wert || null;
+      d.verkehrswert = parseWert(wert);
+    } else if (/^Termin/i.test(kopf)) {
+      d.terminText = wert || null;
+      const t = parseTermin(wert);
+      d.termin = t ? t.toISOString() : null;
+    } else if (/^Ort der Versteigerung/i.test(kopf)) d.ort = wert || null;
+    else if (/^Gericht$/i.test(kopf)) d.gerichtUrl = z1.match(/href=['"]([^'"]+)['"]/i)?.[1] ?? null;
+    const anh = z1.match(/button=showAnhang[^"'>\s]*?file_id=(\d+)/i);
+    if (anh) {
+      const name = text(z1.replace(/<span[\s\S]*?<\/span>/gi, "")) || "Anhang.pdf";
+      const groesse = z1.match(/<span[^>]*>([\s\S]*?)<\/span>/i);
+      d.anhaenge.push({ fileId: anh[1] ?? "", art: kopf || "Anhang", name, groesse: groesse ? text(groesse[1]) : null });
+    }
+  }
+  d.teilungsversteigerung = /Aufhebung der Gemeinschaft/i.test(d.art ?? "");
+  const b = d.beschreibung ?? "";
+  d.wohnflaeche = qm(b, /Wohnfl(?:ä|ae)che/);
+  d.grundstueck = qm(b, /Grundst(?:ü|ue)cks(?:fl(?:ä|ae)che|gr(?:ö|oe)(?:ß|ss)e)/);
+  const bj = b.match(/Baujahr[^0-9]{0,30}(1[89]\d{2}|20\d{2})/i);
+  d.baujahr = bj?.[1] ? Number(bj[1]) : null;
+  return d;
+}
+
+// Kleiner Zwischenspeicher: die Seite aendert sich selten, das Portal soll geschont werden.
+const detailCache = new Map<string, { am: number; d: ZvgDetail }>();
+
+export async function fetchZvgDetail(zvgId: string, land = "nw"): Promise<ZvgDetail> {
+  if (!/^\d{1,10}$/.test(zvgId) || !/^[a-z]{2}$/.test(land)) throw new Error("Ungültige Termin-Nummer");
+  const schluessel = `${land}:${zvgId}`;
+  const c = detailCache.get(schluessel);
+  if (c && Date.now() - c.am < 6 * 3600 * 1000) return c.d;
+  const { buf } = await portalHole(`/index.php?button=showZvg&zvg_id=${zvgId}&land_abk=${land}`);
+  const html = dekodiere(buf);
+  if (html.replace(/<[^>]+>/g, "").trim() === "error") {
+    throw Object.assign(new Error("Das Portal hat diese Bekanntmachung nicht ausgeliefert (evtl. aufgehoben)."), { code: "NICHT_DA" });
+  }
+  const d = parseZvgDetail(html, zvgId, land);
+  if (detailCache.size > 500) detailCache.clear();
+  detailCache.set(schluessel, { am: Date.now(), d });
+  return d;
+}
+
+export async function fetchZvgAnhang(zvgId: string, fileId: string, land = "nw"): Promise<{ buf: Buffer; typ: string }> {
+  if (!/^\d{1,10}$/.test(zvgId) || !/^\d{1,12}$/.test(fileId) || !/^[a-z]{2}$/.test(land)) throw new Error("Ungültiger Anhang");
+  const r = await portalHole(`/index.php?button=showAnhang&land_abk=${land}&file_id=${fileId}&zvg_id=${zvgId}`);
+  if (!/pdf|image|octet/i.test(r.typ)) throw new Error("Das Portal hat den Anhang nicht ausgeliefert.");
+  return r;
+}
+
+/** zvg_id + land aus einer gespeicherten Portal-URL lesen. */
+export function zvgAusUrl(url: string | null | undefined): { zvgId: string; land: string } | null {
+  if (!url) return null;
+  const id = url.match(/zvg_id=(\d+)/);
+  if (!id) return null;
+  return { zvgId: id[1], land: url.match(/land_abk=([a-z]{2})/)?.[1] ?? "nw" };
+}

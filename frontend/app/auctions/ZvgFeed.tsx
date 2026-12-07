@@ -6,9 +6,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApiFetch } from "@/lib/client-fetch";
+import { ZvgBekanntmachungDialog } from "@/components/ZvgBekanntmachung";
 
 type Item = {
   id: string;
+  zvgId: string;
+  land: string;
   court: string;
   caseNumber: string | null;
   objectType: string;
@@ -78,6 +81,7 @@ export default function ZvgFeed() {
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(true);
   const [holt, setHolt] = useState<string | null>(null);
+  const [offen, setOffen] = useState<Item | null>(null);
   const [mehr, setMehr] = useState(false);
   const [ruftAb, setRuftAb] = useState(false);
   const [abrufInfo, setAbrufInfo] = useState<string | null>(null);
@@ -251,9 +255,9 @@ export default function ZvgFeed() {
                 >
                   {holt === z.id ? "Wird übernommen …" : "In meine Deals"}
                 </button>
-                <a href={z.detailUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline">
-                  Bekanntmachung
-                </a>
+                <button type="button" onClick={() => setOffen(z)} className="text-xs text-indigo-600 hover:underline">
+                  Bekanntmachung &amp; Gutachten
+                </button>
               </div>
             </article>
           ))}
@@ -264,6 +268,14 @@ export default function ZvgFeed() {
         <button type="button" onClick={() => setMehr(true)} className="mt-4 text-sm font-medium text-indigo-600 hover:underline">
           Alle {items.length} Termine anzeigen
         </button>
+      ) : null}
+
+      {offen ? (
+        <ZvgBekanntmachungDialog
+          pfad={`/zvg/bekanntmachung/${offen.zvgId}?land=${offen.land}`}
+          titel={`${offen.objectType.split(",")[0]}${offen.city ? ` in ${offen.city}` : ""}`}
+          onClose={() => setOffen(null)}
+        />
       ) : null}
 
       <p className="mt-4 text-[11px] leading-relaxed text-zinc-400">

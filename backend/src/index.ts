@@ -34,7 +34,9 @@ import {
 } from "./lib/claude.js";
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
-import { artGruppe, nahGerichte, startZvgScheduler, syncZvg, zvgStatus } from "./lib/zvg.js";
+import {
+  artGruppe, fetchZvgAnhang, fetchZvgDetail, nahGerichte, startZvgScheduler, syncZvg, zvgAusUrl, zvgStatus
+} from "./lib/zvg.js";
 import { verifyToken } from "@clerk/backend";
 import {
   countActiveListings,
@@ -1105,6 +1107,8 @@ app.get("/zvg", async (req, res) => {
     if (art !== "alle" && art !== gruppe) continue;
     items.push({
       id: r.id,
+      zvgId: r.zvgId,
+      land: r.land,
       court: r.court,
       caseNumber: r.caseNumber,
       objectType: r.objectType,
@@ -1147,6 +1151,24 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
   if (schonDa) return res.json({ propertyId: schonDa.id, neu: false });
 
   const hauptArt = z.objectType.split(",")[0].trim();
+  // Bekanntmachung mitlesen (Wohnflaeche, Art der Versteigerung). Scheitert das, geht es ohne weiter.
+  let detail: Awaited<ReturnType<typeof fetchZvgDetail>> | null = null;
+  try {
+    detail = await Promise.race([
+      fetchZvgDetail(z.zvgId, z.land),
+      new Promise<null>((r) => setTimeout(() => r(null), 12_000))
+    ]);
+  } catch {
+    detail = null;
+  }
+  const hinweise: string[] = [];
+  if (detail?.teilungsversteigerung) {
+    hinweise.push("Teilungsversteigerung (Aufhebung der Gemeinschaft): Miteigentümer bieten oft mit, bestehen bleibende Rechte im Gutachten/Termin genau prüfen.");
+  }
+  if (detail?.wohnflaeche) hinweise.push(`Wohnfläche lt. Bekanntmachung: ${detail.wohnflaeche} m².`);
+  hinweise.push(detail?.anhaenge.some((a) => /gutachten/i.test(`${a.art} ${a.name}`))
+    ? "Gutachten liegt bei der Bekanntmachung. Kaltmiete (Ist oder ortsüblich) daraus eintragen, dann rechnet das Bietlimit."
+    : "Kaltmiete (Ist oder ortsüblich) eintragen, dann rechnet das Bietlimit.");
   const property = await prisma.property.create({
     data: {
       title: `${hauptArt}${z.city ? ` in ${z.city}` : ""}`.slice(0, 190),
@@ -1155,7 +1177,7 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
       price: z.marketValue ? Math.round(z.marketValue * 0.7) : 50_000,
       rent: 0,
       location: z.address || z.court,
-      size: 50,
+      size: detail?.wohnflaeche ?? 50,
       dealType: "AUCTION",
       ownerId: req.userId!,
       auction: {
@@ -1169,13 +1191,59 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
           rawText: null,
           bidLimit: null,
           bidLimitNeutral: null,
-          notes: "Aus der Terminliste übernommen. Miete und Wohnfläche bitte aus dem Gutachten nachtragen – dann wird das Bietlimit berechnet."
+          notes: hinweise.join("\n")
         }
       }
     },
     select: { id: true }
   });
   return res.status(201).json({ propertyId: property.id, neu: true });
+});
+
+// GET /zvg/bekanntmachung/:zvgId?land=nw – die Detailseite des Portals, von unserem Server geholt.
+// Direkt verlinken geht nicht: das Portal liefert Detailseite und Anhaenge nur mit Portal-Referer aus.
+app.get("/zvg/bekanntmachung/:zvgId", async (req, res) => {
+  const land = typeof req.query.land === "string" ? req.query.land : "nw";
+  try {
+    return res.json(await fetchZvgDetail(req.params.zvgId, land));
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    return res.status(code === "NICHT_DA" ? 404 : 502).json({
+      error: e instanceof Error ? e.message : "Bekanntmachung nicht abrufbar"
+    });
+  }
+});
+
+// GET /zvg/bekanntmachung/:zvgId/anhang/:fileId?land=nw – Gutachten/Fotos/Exposé als PDF durchreichen.
+app.get("/zvg/bekanntmachung/:zvgId/anhang/:fileId", async (req, res) => {
+  const land = typeof req.query.land === "string" ? req.query.land : "nw";
+  try {
+    const r = await fetchZvgAnhang(req.params.zvgId, req.params.fileId, land);
+    res.setHeader("Content-Type", r.typ || "application/pdf");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    return res.send(r.buf);
+  } catch (e) {
+    return res.status(502).json({ error: e instanceof Error ? e.message : "Anhang nicht abrufbar" });
+  }
+});
+
+// GET /properties/:id/bekanntmachung – Bekanntmachung zum uebernommenen Versteigerungs-Deal.
+app.get("/properties/:id/bekanntmachung", async (req, res) => {
+  const p = await prisma.property.findFirst({
+    where: { id: req.params.id, ownerId: req.userId! },
+    select: { auction: { select: { sourceUrl: true } } }
+  });
+  if (!p) return res.status(404).json({ error: "Not found" });
+  const ref = zvgAusUrl(p.auction?.sourceUrl);
+  if (!ref) return res.status(404).json({ error: "Keine Bekanntmachung aus dem ZVG-Portal hinterlegt" });
+  try {
+    return res.json(await fetchZvgDetail(ref.zvgId, ref.land));
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    return res.status(code === "NICHT_DA" ? 404 : 502).json({
+      error: e instanceof Error ? e.message : "Bekanntmachung nicht abrufbar"
+    });
+  }
 });
 
 // POST /admin/zvg/sync – Abruf sofort starten (nur Admin; sonst laeuft er einmal taeglich von selbst).

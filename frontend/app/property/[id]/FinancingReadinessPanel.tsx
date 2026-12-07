@@ -69,8 +69,9 @@ export function FinancingReadinessPanel({ id }: { id: string }) {
     try {
       const res = await apiFetch(`/properties/${id}/financing-readiness`);
       if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(`Fehlgeschlagen (${res.status}) ${txt}`);
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        const t = (j.error || `Fehlgeschlagen (${res.status})`).replace("Bankfaehigkeit", "Bankfähigkeit");
+        throw new Error(/Miete/i.test(t) ? "Noch keine Miete eingetragen – sobald sie im Objekt steht, erscheint hier die Ampel." : t);
       }
       setData(FinancingReadinessSchema.parse(await res.json()));
     } catch (e) {

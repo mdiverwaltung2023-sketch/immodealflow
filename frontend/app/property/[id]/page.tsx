@@ -19,6 +19,8 @@ function eur(n: number) {
 export default async function PropertyPage({ params }: { params: { id: string } }) {
   await requireOnboardedUser();
   const p = await apiGet(`/properties/${params.id}`, PropertyDetailSchema);
+  // Versteigerungen werden meist bar gekauft: Angebot an Verkaeufer und Finanzierungs-Ampel passen dort nicht.
+  const istVersteigerung = p.dealType === "AUCTION" && !!p.auction;
   const latestAnalysis = p.analyses && p.analyses.length > 0 ? p.analyses[0] : null;
 
   return (
@@ -42,8 +44,8 @@ export default async function PropertyPage({ params }: { params: { id: string } 
       </div>
 
       {p.dealType === "AUCTION" && p.auction ? (
-        <Card title="Versteigerung">
-          <AuctionPanel id={p.id} initial={p.auction} />
+        <Card title="Bieter-Board">
+          <AuctionPanel id={p.id} initial={p.auction} property={{ price: p.price, rent: p.rent, size: p.size }} />
         </Card>
       ) : null}
 
@@ -79,6 +81,7 @@ export default async function PropertyPage({ params }: { params: { id: string } 
           )}
         </Card>
 
+        {!istVersteigerung ? (
         <Card title="Angebot (Claude)">
           {p.offer ? (
             <div className="space-y-3">
@@ -94,8 +97,11 @@ export default async function PropertyPage({ params }: { params: { id: string } 
             </div>
           )}
         </Card>
+        ) : null}
       </div>
 
+      {!istVersteigerung ? (
+      <>
       <Card title="Finanzierungs-Ampel (Oikos Capital Layer)">
         <div className="space-y-4">
           <FinancingReadinessPanel id={p.id} />
@@ -114,6 +120,8 @@ export default async function PropertyPage({ params }: { params: { id: string } 
       <Card title="Passende Finanzierungspartner (neutral)">
         <FinancingPartnersPanel id={p.id} />
       </Card>
+      </>
+      ) : null}
 
       <Card title="Marktvergleich (Claude)">
         <MarketComparisonPanel
