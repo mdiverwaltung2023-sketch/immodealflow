@@ -317,9 +317,37 @@ model MarktAngebot {
   eidosGruende Json?
   kontakt     String?  // Eidos: neu | gesendet | uebersprungen
   aktiv       Boolean  @default(true)
+  daten       Json?    // immoMetrica: Gruppen, Zimmer, Baujahr, Marktpreis/-miete je m², Portale
+  userId      String   // jeder Kunde sieht nur Angebote aus SEINEM immoMetrica-Zugang
 
-  @@unique([quelle, externeId])
+  @@unique([userId, quelle, externeId])
+  @@index([userId, aktiv, eingang])
   @@index([aktiv, eingang])
+}
+
+// Deal-Radar: Abrufstand je immoMetrica-Suche (nur Suchen mit Namen "Oikos ..."); letzteOfferId = Startmarke
+// fuer den inkrementellen Abruf, damit nur neue Angebote das API-Kontingent belasten.
+model ImmoMetricaSuche {
+  id            String    @id @default(cuid())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  userId        String
+  searchId      Int
+  name          String
+  letzteOfferId Int?
+  abrufAm       DateTime?
+
+  @@unique([userId, searchId])
+}
+
+// Eigener immoMetrica-API-Token je Nutzer (AES-256-GCM verschluesselt) – Lizenz und Kontingent liegen beim Kunden.
+model ImmoMetricaZugang {
+  userId        String    @id
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  token         String
+  letzterFehler String?
+  kontingent    Json?
 }
 
 // Deal-Radar (Marco 09.12.2026): letzter Suchlauf je Nutzer (Top-Kandidaten aus dem ZVG-Katalog).

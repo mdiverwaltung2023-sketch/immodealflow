@@ -15,7 +15,6 @@ import {
   type Kandidat, type QuelleId, type RadarAntwort
 } from "./typen";
 
-const EIDOS_KLEINANZEIGEN = "https://www.infinityeidos.com/kleinanzeigen";
 
 function QuelleBadge({ q }: { q: QuelleId }) {
   const m = QUELLEN.find((x) => x.id === q)!;
@@ -127,9 +126,6 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
         ) : k.url ? (
           <a href={k.url} target="_blank" rel="noopener noreferrer" className="text-xs hover:underline" style={{ color: farbe }}>Anzeige öffnen ↗</a>
         ) : null}
-        {q === "KLEINANZEIGEN" && k.kontakt !== "gesendet" ? (
-          <a href={EIDOS_KLEINANZEIGEN} target="_blank" rel="noopener noreferrer" className="text-xs text-zinc-500 hover:underline" title="Fertige Erstnachricht in der Eidos-Wochenliste">Nachricht in Eidos</a>
-        ) : null}
         {zvg && k.auctionDate ? <span className="ml-auto text-[10px] text-zinc-400">{terminText(k.auctionDate)}</span> : null}
       </div>
     </article>
@@ -155,7 +151,7 @@ export default function RadarDashboard() {
       const res = await apiFetch("/radar/markt/sync", { method: "POST" });
       const j = (await res.json().catch(() => ({}))) as { error?: string; gelesen?: number; neu?: number };
       if (!res.ok) throw new Error(j.error || `Abruf fehlgeschlagen (${res.status})`);
-      setMarktInfo(`${j.gelesen ?? 0} Anzeigen von Eidos geholt, ${j.neu ?? 0} neu. Für die Bewertung „Neu suchen".`);
+      setMarktInfo(`${j.gelesen ?? 0} Angebote von immoMetrica geholt, ${j.neu ?? 0} neu. Für die Bewertung „Neu suchen“.`);
       void laden();
     } catch (e) {
       setMarktInfo(e instanceof Error ? e.message : "Abruf fehlgeschlagen");
@@ -311,28 +307,30 @@ export default function RadarDashboard() {
                       </>
                     ) : (
                       <>
-                        <div><b className="text-zinc-900">{st?.aktiv ?? 0}</b> Anzeigen der letzten 45 Tage</div>
-                        <div>{st?.letzterEingang ? `letzter Treffer ${vorTagen(st.letzterEingang)}` : "noch keine Treffer-Mail"}</div>
-                        {st?.mailsOhneTreffer ? <div className="text-amber-700">{st.mailsOhneTreffer} Mail(s) ohne erkannte Anzeige</div> : null}
+                        <div><b className="text-zinc-900">{st?.aktiv ?? 0}</b> aktuelle Angebote</div>
+                        <div>{st?.letzterEingang ? `neuestes ${vorTagen(st.letzterEingang)}` : "noch keine Angebote"}</div>
+                        {markt?.kontingent?.used != null ? (
+                          <div className={markt.kontingent.hidden ? "text-amber-700" : ""}>
+                            immoMetrica: {markt.kontingent.used} von {markt.kontingent.limit ?? 600} Objekten im Monat
+                          </div>
+                        ) : null}
                         <button type="button" onClick={marktHolen} disabled={holtMarkt}
                           className="mt-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60" style={{ background: q.farbe }}>
-                          {holtMarkt ? "holt …" : "Jetzt von Eidos holen"}
+                          {holtMarkt ? "holt …" : "Jetzt holen"}
                         </button>
-                        {reiter === "KLEINANZEIGEN" ? (
-                          <div className="mt-1"><a href={EIDOS_KLEINANZEIGEN} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: q.text }}>Erstnachrichten in Eidos ↗</a></div>
-                        ) : null}
+                        <div className="mt-1"><a href="https://www.immometrica.com/de/searches" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: q.text }}>Suchen in immoMetrica ↗</a></div>
                       </>
                     )}
                   </div>
                 </div>
                 {marktInfo && reiter !== "ZVG" ? <div className="mt-2 text-xs text-zinc-700">{marktInfo}</div> : null}
-                {markt?.abrufFehler && reiter !== "ZVG" ? <div className="mt-2 text-xs text-rose-700">Letzter Abruf von Eidos fehlgeschlagen: {markt.abrufFehler}</div> : null}
+                {markt?.abrufFehler && reiter !== "ZVG" ? <div className="mt-2 text-xs text-rose-700">Letzter Abruf von immoMetrica: {markt.abrufFehler}</div> : null}
                 {leer ? (
                   <div className="mt-3 rounded-xl border border-dashed bg-white/70 p-3 text-xs text-zinc-700" style={{ borderColor: q.farbe + "88" }}>
                     <b>So kommen Anzeigen hier an:</b>{" "}
-                    {reiter === "KLEINANZEIGEN"
-                      ? "Bei Kleinanzeigen mit dem Konto dahm@infinityeidos.com eine Suche speichern (z. B. Häuser kaufen, Anbieter „Privat“, Umkreis, Preisspanne) und die E-Mail-Benachrichtigung einschalten. Eidos liest die Treffer-Mails, Oikos holt sie alle 2 Stunden."
-                      : "Bei ImmoScout24 mit der Adresse dahm@infinityeidos.com einen Suchauftrag anlegen (Kaufen, Objektart, Umkreis, Preis) und die E-Mail-Benachrichtigung einschalten. Die erste Treffer-Mail bitte an Claude weitergeben – das Mail-Format ist noch an keiner echten Mail geprüft."}
+                    {markt?.eingerichtet === false
+                      ? "Der API-Token von immoMetrica fehlt noch in Railway (IMMOMETRICA_API_TOKEN)."
+                      : "In immoMetrica eine Suche speichern, deren Name mit „Oikos“ beginnt (z. B. „Oikos ETW Ruhrgebiet bis 80.000 €“: Kaufen, Objektart, Ort mit Umkreis, Preis). Oikos holt daraus alle 30 Minuten nur neue Angebote – so bleibt das Kontingent von 600 Objekten im Monat geschont."}
                   </div>
                 ) : null}
               </div>

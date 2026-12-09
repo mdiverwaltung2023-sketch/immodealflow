@@ -96,6 +96,9 @@ export type RadarAntwort = {
       eingerichtet: boolean;
       abrufAm: string | null;
       abrufFehler: string | null;
+      anbieter?: string;
+      kontingent?: { limit: number | null; used: number | null; hidden: number };
+      suchen?: { name: string; abrufAm: string | null }[];
       quellen: Record<"KLEINANZEIGEN" | "IMMOSCOUT24", {
         aktiv: number; letzterEingang: string | null; letzteSuche: string | null; erkanntLetzteMail: number | null; mailsOhneTreffer: number;
       }>;
@@ -152,13 +155,13 @@ export const QUELLEN: {
   },
   {
     id: "KLEINANZEIGEN", name: "Kleinanzeigen privat", kurz: "Kleinanzeigen", farbe: "#16a34a", hell: "#f0fdf4", text: "#166534",
-    woher: "Ihre gespeicherten Suchen bei Kleinanzeigen schicken Treffer per Mail an dahm@infinityeidos.com; Eidos liest sie, Oikos holt sie alle 2 Stunden.",
-    funktionen: ["Privatverkauf: kein Makler, Preis verhandelbar (gerechnet mit 93 %)", "Erstnachricht an den Verkäufer in der Eidos-Wochenliste", "Kontaktstand aus Eidos (angeschrieben / offen)", "Frische zählt: neue Anzeigen weiter oben"]
+    woher: "Private Anzeigen von Kleinanzeigen, gebündelt über immoMetrica. Oikos holt alle 30 Minuten nur neue Angebote aus Ihren immoMetrica-Suchen „Oikos …“.",
+    funktionen: ["Privatverkauf: kein Makler, Preis verhandelbar (gerechnet mit 93 %)", "Wohnfläche, Zimmer, Baujahr direkt aus den Anzeigedaten", "Marktpreis je m² der Umgebung als Vergleich", "Frische zählt: neue Anzeigen weiter oben"]
   },
   {
-    id: "IMMOSCOUT24", name: "ImmoScout24", kurz: "ImmoScout24", farbe: "#ea580c", hell: "#fff7ed", text: "#9a3412",
-    woher: "Ihre Suchaufträge bei ImmoScout24 schicken Treffer per Mail an dieselbe Adresse; Eidos liest sie, Oikos holt sie alle 2 Stunden.",
-    funktionen: ["Meist über Makler: 3,57 % Käuferprovision eingerechnet", "Kaufpreis gerechnet mit 95 % des Angebots", "Anzeige direkt bei ImmoScout24 öffnen", "Keine automatische Nachricht – Kontakt über das Portal"]
+    id: "IMMOSCOUT24", name: "ImmoScout24 · Immowelt", kurz: "Portale", farbe: "#ea580c", hell: "#fff7ed", text: "#9a3412",
+    woher: "Angebote von ImmoScout24, Immowelt und weiteren Portalen (auch gewerbliche Kleinanzeigen), gebündelt über immoMetrica – alle 30 Minuten nur neue Angebote.",
+    funktionen: ["Meist über Makler: 3,57 % Käuferprovision eingerechnet", "Kaufpreis gerechnet mit 95 % des Angebots", "Anzeige direkt im Portal öffnen", "Doppelte Inserate über mehrere Portale werden zusammengeführt"]
   }
 ];
 export function quelleVon(k: { quelle?: QuelleId }): QuelleId {

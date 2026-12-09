@@ -7,6 +7,8 @@ const isPublicRoute = createRouteMatcher([
   "/verkaufen(.*)", // Phase L11 — KI-Verkaufsberater
   "/offmarket-fuer-eigentuemer(.*)", // Phase F — Offmarket-Akquise-Landing (eBay-Verkaeufer-Gespraeche)
   "/zugang(.*)", // Phase M2 — Token-Freigabe-Page fuer Kaufinteressenten (kein Account noetig)
+  "/impressum",
+  "/datenschutz",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/bookmarklet(.*)" // damit das Bookmarklet die Anleitungs-Seite ohne Login lesen kann; receive-Endpoint hat eigene Auth-Logik

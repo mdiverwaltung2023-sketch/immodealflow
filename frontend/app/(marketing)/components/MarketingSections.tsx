@@ -275,6 +275,12 @@ export function MarketingFooter() {
           <a href="mailto:hello@infinityoikos.com" className="hover:text-indigo-700">
             Kontakt
           </a>
+          <Link href="/impressum" className="hover:text-indigo-700">
+            Impressum
+          </Link>
+          <Link href="/datenschutz" className="hover:text-indigo-700">
+            Datenschutz
+          </Link>
         </div>
       </div>
     </footer>

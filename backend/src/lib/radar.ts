@@ -181,7 +181,8 @@ function ausZvg(e: KatalogEintrag): RadarObjekt {
 
 type MarktZeile = Awaited<ReturnType<typeof prisma.marktAngebot.findMany>>[number];
 function ausMarkt(m: MarktZeile): RadarObjekt {
-  const gruppen = marktGruppen(m.titel);
+  const strukturiert = (m.daten as { gruppen?: string[] } | null)?.gruppen;
+  const gruppen = strukturiert?.length ? strukturiert : marktGruppen(m.titel);
   return {
     id: m.id, quelle: m.quelle as Quelle, titel: m.titel, gruppen, haupt: gruppen[0] ?? "haus",
     address: m.ort, plz: m.plz, city: m.stadt, land: null, preisBasis: m.preis ?? 0, terminMs: null,
@@ -389,7 +390,7 @@ export function radarLaeuft(userId: string): boolean {
 
 async function marktObjekte(userId: string): Promise<RadarObjekt[]> {
   if (!(await marktErlaubt(userId))) return [];
-  const rows = await prisma.marktAngebot.findMany({ where: { aktiv: true }, orderBy: { eingang: "desc" }, take: 2000 });
+  const rows = await prisma.marktAngebot.findMany({ where: { userId, aktiv: true }, orderBy: { eingang: "desc" }, take: 2000 });
   return rows.map(ausMarkt);
 }
 
@@ -512,7 +513,7 @@ export async function szenarioDaten(userId: string, objektId: string) {
   } else {
     if (!(await marktErlaubt(userId))) return null;
     const m = await prisma.marktAngebot.findUnique({ where: { id: objektId } });
-    if (!m) return null;
+    if (!m || m.userId !== userId) return null;
     aktiv = m.aktiv;
     o = ausMarkt(m);
     o.land = landAusPlz(o.plz);

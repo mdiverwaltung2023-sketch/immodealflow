@@ -7,7 +7,9 @@ const MARKETING_PATHS = [
   "/mieten",
   "/verkaufen",
   "/offmarket-fuer-eigentuemer",
-  "/zugang"
+  "/zugang",
+  "/impressum",
+  "/datenschutz"
 ];
 
 function isMarketingPath(pathname: string): boolean {

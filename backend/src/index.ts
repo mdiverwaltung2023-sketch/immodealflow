@@ -38,7 +38,7 @@ import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
 import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
-import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt } from "./lib/markt.js";
+import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt, zugangLoeschen, zugangSpeichern } from "./lib/markt.js";
 import { plzBekannt } from "./lib/geo.js";
 import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
 import { ortAusAdresse, ortsbild } from "./lib/ortsbild.js";
@@ -1344,7 +1344,7 @@ app.get("/radar", async (req, res) => {
   let status = r?.status ?? "leer";
   // Lauf haengt (z. B. Neustart des Servers mitten im Lauf)
   if (status === "laeuft" && !radarLaeuft(userId)) status = r?.ergebnis ? "fertig" : "leer";
-  const markt = (await marktErlaubt(userId)) ? await marktStatus() : null;
+  const markt = await marktStatus(userId);
   const zvgKatalog = await prisma.zvgListing.count({ where: { active: true, auctionDate: { gte: new Date() } } });
   const zvgStand = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
   return res.json({
@@ -1412,11 +1412,29 @@ app.put("/radar/vorlieben", async (req, res) => {
   return res.json({ vorlieben: await radarVorlieben(userId) });
 });
 
-// POST /radar/markt/sync – Kleinanzeigen/ImmoScout24-Funde sofort von Eidos holen (sonst alle 2 Stunden)
-app.post("/radar/markt/sync", async (req, res) => {
-  if (!(await marktErlaubt(req.userId!))) return res.status(403).json({ error: "Nur für das Konto mit den gespeicherten Suchen" });
+// PUT /radar/markt/zugang – eigenen immoMetrica-API-Token hinterlegen (wird geprueft, dann verschluesselt gespeichert)
+app.put("/radar/markt/zugang", async (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token : "";
   try {
-    return res.json(await syncMarkt());
+    const info = await zugangSpeichern(req.userId!, token);
+    const abruf = await syncMarkt(req.userId!).catch(() => null);
+    return res.json({ ok: true, ...info, abruf, markt: await marktStatus(req.userId!) });
+  } catch (e) {
+    return res.status(400).json({ error: e instanceof Error ? e.message : "Token konnte nicht geprüft werden" });
+  }
+});
+
+// DELETE /radar/markt/zugang – Zugang trennen (Token, Suchenstand und geholte Angebote dieses Nutzers loeschen)
+app.delete("/radar/markt/zugang", async (req, res) => {
+  await zugangLoeschen(req.userId!);
+  return res.json({ ok: true, markt: await marktStatus(req.userId!) });
+});
+
+// POST /radar/markt/sync – neue Angebote sofort von immoMetrica holen (sonst alle 30 Minuten)
+app.post("/radar/markt/sync", async (req, res) => {
+  if (!(await marktErlaubt(req.userId!))) return res.status(403).json({ error: "Kein immoMetrica-Zugang hinterlegt" });
+  try {
+    return res.json(await syncMarkt(req.userId!));
   } catch (e) {
     return res.status(502).json({ error: e instanceof Error ? e.message : "Abruf fehlgeschlagen" });
   }
@@ -1427,7 +1445,7 @@ app.post("/radar/markt/:id/uebernehmen", async (req, res) => {
   const userId = req.userId!;
   if (!(await marktErlaubt(userId))) return res.status(403).json({ error: "Kein Zugriff" });
   const m = await prisma.marktAngebot.findUnique({ where: { id: req.params.id } });
-  if (!m) return res.status(404).json({ error: "Angebot nicht gefunden" });
+  if (!m || m.userId !== userId) return res.status(404).json({ error: "Angebot nicht gefunden" });
   const s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: m.id } } });
   const ki = (s?.ki ?? null) as { wohnflaeche_qm?: number; miete_qm?: number } | null;
   const flaeche = m.wohnflaeche ?? (ki?.wohnflaeche_qm ? Math.round(ki.wohnflaeche_qm) : 80);
@@ -1440,7 +1458,7 @@ app.post("/radar/markt/:id/uebernehmen", async (req, res) => {
       size: flaeche,
       dealType: "FREE_SALE",
       ownerId: userId,
-      notes: { create: { body: `Quelle: ${m.quelle === "IMMOSCOUT24" ? "ImmoScout24" : "Kleinanzeigen"} – ${m.url}${ki?.miete_qm ? `\nKaltmiete geschätzt (KI): ${ki.miete_qm} €/m²` : ""}` } }
+      notes: { create: { body: `Quelle: ${m.quelle === "IMMOSCOUT24" ? "ImmoScout24/Immowelt" : "Kleinanzeigen"} (über immoMetrica) – ${m.url}${ki?.miete_qm ? `\nKaltmiete geschätzt (KI): ${ki.miete_qm} €/m²` : ""}` } }
     },
     select: { id: true }
   });

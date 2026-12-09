@@ -31,6 +31,10 @@ export async function SidebarShell({ children }: { children: ReactNode }) {
           <a href="mailto:info@infinityoikos.com" className="underline hover:text-zinc-700">
             info@infinityoikos.com
           </a>
+          {" · "}
+          <a href="/impressum" className="underline hover:text-zinc-700">Impressum</a>
+          {" · "}
+          <a href="/datenschutz" className="underline hover:text-zinc-700">Datenschutz</a>
         </footer>
       </div>
     </div>

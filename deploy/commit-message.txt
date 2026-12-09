@@ -1,16 +1,14 @@
-Kalender: alle wichtigen Termine an einem Ort, mit Google-Kalender-Synchronisierung
+Deal-Radar ueber immoMetrica + Impressum und Datenschutz
 
-- Neue Seite /kalender (Monatsansicht, Agenda, Tagesdetails, Countdown zur naechsten Versteigerung, Filter je Terminart)
-- Versteigerungstermine erscheinen automatisch fuer eigene Deals (Objekt uebernommen, nicht abgelehnt), mit Verkehrswert und Bietlimit
-- Ziel-Notartermine aus der Verkaufsabwicklung, eigene Termine (Besichtigung, Notar, Bank, Handwerker, Sonstiges)
-- Google: eigener Kalender "Infinity Oikos" (Scope calendar.app.created), Abgleich nach jeder Aenderung und alle 15 Min.
-- Migration 20261209180000_kalender (KalenderTermin, GoogleKalender), Menuepunkt Kalender
+Deal-Radar (Kleinanzeigen, ImmoScout24, Immowelt):
+- Angebote kommen jetzt direkt ueber die immoMetrica-API (IMMOMETRICA_API_TOKEN) statt ueber Eidos-Suchauftragsmails
+- Gelesen werden nur immoMetrica-Suchen mit Namen "Oikos ..."; nach dem ersten Lauf nur neue Angebote (offer_id_gt), Kontingent sichtbar
+- Abruf alle 30 Minuten, strukturierte Daten (Gruppe, Flaeche, Zimmer, Baujahr, Marktpreis/-miete je m2)
+- Migration 20261209200000_immometrica (MarktAngebot.daten, ImmoMetricaSuche)
 
-Ausserdem noch nicht gepushte Deal-Radar-Aenderungen von heute Vormittag:
-- Angebote aus Eidos-Suchauftraegen (alle 2 Std.), Tabelle MarktAngebot
-- Reiter je Quelle mit eigenen Funktionen, KI-Auswahl ueber alle Quellen
-- Szenario-Studio fuer freien Kauf (Kaufpreis, Notar 2 %, Makleranteil, ohne Paragraf 49)
-- Ortsfoto fuer Angebote ohne Hausadresse
+Impressum und Datenschutzerklaerung (Anbieter vorerst MD Baukonzept UG):
+- Oeffentliche Seiten /impressum und /datenschutz, Links in den Fusszeilen
+- Datenschutz inkl. Google-Kalender-Anbindung (Limited Use)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01DyCnSMrZYiNUH9NWheDeds
