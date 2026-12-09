@@ -39,7 +39,8 @@ import {
 } from "./lib/zvg.js";
 import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
 import { plzBekannt } from "./lib/geo.js";
-import { strassenbild, strassenbildAktiv } from "./lib/strassenbild.js";
+import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
+import { ortAusAdresse, ortsbild } from "./lib/ortsbild.js";
 import type { AssetType } from "@prisma/client";
 import { verifyToken } from "@clerk/backend";
 import {
@@ -1156,6 +1157,22 @@ app.get("/zvg", async (req, res) => {
     abrufVersuchAm: ich?.isAdmin && abruf.versuchAm ? abruf.versuchAm.toISOString() : null,
     adminLaender
   });
+});
+
+// GET /zvg/:id/bild – welches Bild zeigt die App? Strassenansicht, sonst Ortsfoto (Stadtteil/Stadt), sonst Platzhalter.
+app.get("/zvg/:id/bild", async (req, res) => {
+  const z = await prisma.zvgListing.findUnique({ where: { id: req.params.id }, select: { address: true, city: true, plz: true } });
+  if (!z) return res.status(404).json({ error: "Termin nicht gefunden" });
+  const { stadt, stadtteil } = ortAusAdresse(z.address, z.city);
+  const ortText = [stadt, stadtteil].filter(Boolean).join(" · ") || (z.plz ?? "");
+  res.setHeader("Cache-Control", "private, max-age=86400");
+  const mitHausnummer = !!z.address && /\d{5}/.test(z.address) && /[A-Za-zÄÖÜäöüß]{3,}.*\d/.test(z.address.split(/\d{5}/)[0] ?? "");
+  if (mitHausnummer && strassenbildAktiv() && (await strassenbildVorhanden(z.address!))) {
+    return res.json({ art: "strasse", ort: ortText });
+  }
+  const b = await ortsbild(stadt, stadtteil).catch(() => null);
+  if (b) return res.json({ art: "ort", ort: ortText, ...b });
+  return res.json({ art: "keins", ort: ortText });
 });
 
 // GET /zvg/:id/foto – Strassenansicht des Objekts (Google Street View), 204 wenn keins vorhanden.
