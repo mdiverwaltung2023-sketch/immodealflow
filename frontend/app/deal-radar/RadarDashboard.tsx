@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
 import { ZvgBekanntmachungDialog } from "@/components/ZvgBekanntmachung";
 import VorliebenDialog from "./VorliebenDialog";
+import ImmoMetricaZugang from "./ImmoMetricaZugang";
 import { ScoreRing, eur, eurKurz, pct, FARBE } from "./Diagramme";
 import {
   ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, quelleVon, tageBis, terminText, vorTagen,
@@ -314,23 +315,28 @@ export default function RadarDashboard() {
                             immoMetrica: {markt.kontingent.used} von {markt.kontingent.limit ?? 600} Objekten im Monat
                           </div>
                         ) : null}
-                        <button type="button" onClick={marktHolen} disabled={holtMarkt}
+                        {markt?.eingerichtet ? <button type="button" onClick={marktHolen} disabled={holtMarkt}
                           className="mt-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60" style={{ background: q.farbe }}>
                           {holtMarkt ? "holt …" : "Jetzt holen"}
-                        </button>
+                        </button> : null}
                         <div className="mt-1"><a href="https://www.immometrica.com/de/searches" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: q.text }}>Suchen in immoMetrica ↗</a></div>
                       </>
                     )}
                   </div>
                 </div>
+                {reiter !== "ZVG" && markt ? (
+                  <ImmoMetricaZugang
+                    key={String(markt.eingerichtet)}
+                    eingerichtet={markt.eingerichtet} zugang={markt.zugang ?? null} praefix={markt.praefix ?? "Oikos"} farbe={q.farbe}
+                    onGeaendert={(t) => { setMarktInfo(t); void laden(); }}
+                  />
+                ) : null}
                 {marktInfo && reiter !== "ZVG" ? <div className="mt-2 text-xs text-zinc-700">{marktInfo}</div> : null}
                 {markt?.abrufFehler && reiter !== "ZVG" ? <div className="mt-2 text-xs text-rose-700">Letzter Abruf von immoMetrica: {markt.abrufFehler}</div> : null}
-                {leer ? (
+                {leer && markt?.eingerichtet ? (
                   <div className="mt-3 rounded-xl border border-dashed bg-white/70 p-3 text-xs text-zinc-700" style={{ borderColor: q.farbe + "88" }}>
                     <b>So kommen Anzeigen hier an:</b>{" "}
-                    {markt?.eingerichtet === false
-                      ? "Der API-Token von immoMetrica fehlt noch in Railway (IMMOMETRICA_API_TOKEN)."
-                      : "In immoMetrica eine Suche speichern, deren Name mit „Oikos“ beginnt (z. B. „Oikos ETW Ruhrgebiet bis 80.000 €“: Kaufen, Objektart, Ort mit Umkreis, Preis). Oikos holt daraus alle 30 Minuten nur neue Angebote – so bleibt das Kontingent von 600 Objekten im Monat geschont."}
+                    {"In immoMetrica eine Suche speichern, deren Name mit „Oikos“ beginnt (z. B. „Oikos ETW Ruhrgebiet bis 80.000 €“: Kaufen, Objektart, Ort mit Umkreis, Preis). Oikos holt daraus alle 30 Minuten nur neue Angebote – so bleibt das Kontingent von 600 Objekten im Monat geschont."}
                   </div>
                 ) : null}
               </div>

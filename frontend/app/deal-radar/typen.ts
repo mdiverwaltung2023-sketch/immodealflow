@@ -97,6 +97,8 @@ export type RadarAntwort = {
       abrufAm: string | null;
       abrufFehler: string | null;
       anbieter?: string;
+      zugang?: "eigen" | "server" | null;
+      praefix?: string;
       kontingent?: { limit: number | null; used: number | null; hidden: number };
       suchen?: { name: string; abrufAm: string | null }[];
       quellen: Record<"KLEINANZEIGEN" | "IMMOSCOUT24", {

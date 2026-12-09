@@ -13,3 +13,5 @@ backend/src/lib/radar.ts
 backend/src/index.ts
 frontend/app/deal-radar/typen.ts
 frontend/app/deal-radar/RadarDashboard.tsx
+frontend/app/deal-radar/ImmoMetricaZugang.tsx
+backend/src/lib/kalender.ts

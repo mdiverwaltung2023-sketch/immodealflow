@@ -198,13 +198,13 @@ function schluessel() {
   const basis = process.env.KALENDER_TOKEN_KEY || `${process.env.CLERK_SECRET_KEY || ""}|oikos-kalender`;
   return createHash("sha256").update(basis).digest();
 }
-function verschluesseln(text: string) {
+export function verschluesseln(text: string) {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", schluessel(), iv);
   const enc = Buffer.concat([c.update(text, "utf8"), c.final()]);
   return [iv, c.getAuthTag(), enc].map((b) => b.toString("base64")).join(".");
 }
-function entschluesseln(wert: string) {
+export function entschluesseln(wert: string) {
   const [iv, tag, enc] = wert.split(".").map((s) => Buffer.from(s, "base64"));
   const d = createDecipheriv("aes-256-gcm", schluessel(), iv);
   d.setAuthTag(tag);

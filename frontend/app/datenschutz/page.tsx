@@ -30,6 +30,7 @@ export default function DatenschutzPage() {
 
       <h2>8. Objektbilder und öffentliche Daten</h2>
       <p>Zur Darstellung von Objekten ruft unser Server mit der Objektadresse Straßenansichten von Google Maps Platform (Google Ireland Limited) sowie Ortsfotos von Wikimedia Commons ab. Dabei werden keine Daten über Sie übermittelt. Termine von Zwangsversteigerungen beziehen wir aus dem öffentlichen ZVG-Portal der Justiz.</p>
+      <p>Wenn Sie im Deal-Radar Ihren eigenen immoMetrica-Zugang verbinden, speichern wir Ihren API-Token verschlüsselt und rufen damit ausschließlich die Angebote Ihrer immoMetrica-Suchen ab, deren Name mit „Oikos“ beginnt (Anbieter: ImmoMetrica, Vertragspartner ist allein Ihr eigenes immoMetrica-Konto). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Über „Trennen“ löschen Sie Token und geholte Angebote jederzeit.</p>
 
       <h2>9. Google Kalender (optional)</h2>
       <p>Wenn Sie im Kalender von Infinity Oikos „Mit Google verbinden“ wählen, melden Sie sich bei Google an und erlauben uns, in Ihrem Google-Konto einen eigenen Kalender „Infinity Oikos“ anzulegen und darin Termine zu erstellen, zu ändern und zu löschen (Berechtigung „calendar.app.created“). Auf Ihre übrigen Kalender und deren Termine greifen wir nicht zu. Wir speichern dazu Ihre Google-E-Mail-Adresse, die Kennung des angelegten Kalenders und ein Zugriffstoken, das verschlüsselt abgelegt wird. Übertragen werden ausschließlich Ihre Oikos-Termine (z. B. Versteigerungstermine Ihrer Deals, Notar- und Besichtigungstermine).</p>
