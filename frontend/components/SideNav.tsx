@@ -234,6 +234,7 @@ const SECTION_INVESTOR: Section = {
     { href: "/inquiries", label: "Meine Anfragen", icon: IcInbox },
     { href: "/empfangene-freigaben", label: "Erhaltene Unterlagen", icon: IcInbox },
     { href: "/auctions", label: "Versteigerungen", icon: IcGavel },
+    { href: "/deal-radar", label: "Deal-Radar", icon: IcRadar },
     { href: "/new", label: "Objekt beobachten", icon: IcChart },
     { href: "/bookmarklet", label: "Bookmarklet", icon: IcBookmark }
   ]

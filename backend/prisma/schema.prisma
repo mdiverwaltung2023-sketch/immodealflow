@@ -295,6 +295,34 @@ model ZvgListing {
   @@index([court])
 }
 
+// Deal-Radar (Marco 09.12.2026): letzter Suchlauf je Nutzer (Top-Kandidaten aus dem ZVG-Katalog).
+model DealRadar {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String   @unique
+  status    String   @default("leer") // "laeuft" | "fertig" | "fehler"
+  fehler    String?
+  ergebnis  Json?
+}
+
+// Deal-Radar: KI-Schaetzung, Bekanntmachungs-Auszug und gespeicherte Regler je Nutzer und Termin.
+model ZvgSzenario {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId       String
+  zvgListingId String
+  ki           Json?
+  detail       Json?
+  eingaben     Json?
+
+  @@unique([userId, zvgListingId])
+  @@index([userId])
+}
+
 // Phase O — Oikos Capital Layer: persistente Finanzierungsanfrage.
 // Lebenszyklus eines Finanzierungsvorgangs vom Anlegen bis zur Zusage/Absage.
 enum FinancingRequestStatus {
@@ -469,6 +497,14 @@ model InvestorProfile {
   preferredRegions    String[]    @default([]) // z. B. ["Berlin", "10115", "NRW"]
   minTicketSize       Int?        // EUR — Untergrenze interessanter Deals
   maxTicketSize       Int?        // EUR — Obergrenze (max Investment)
+
+  // Deal-Radar (Marco 09.12.2026): Vorlieben fuer die Kandidatensuche in Versteigerungen
+  homePlz          String?  // Mittelpunkt der Suche
+  radiusKm         Int?     // Umkreis um homePlz (Luftlinie)
+  strategy         String?  // "FLIP" | "HOLD" | "BEIDES"
+  renovationBudget Int?     // EUR, max. Sanierung je Objekt
+  taxMode          String?  // "PRIVAT" | "GMBH"
+  excludePartition Boolean  @default(false) // Teilungsversteigerungen ausblenden
 
   visibility ProfileVisibility @default(PRIVATE)
 }

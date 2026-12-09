@@ -31,6 +31,27 @@ export type ZvgRow = {
 
 const BASE = "https://www.zvg-portal.de";
 
+// Marco 09.12.2026: Katalog fuer ganz Deutschland. Kuerzel = land_abk des Portals (am Portal geprueft).
+export const LAENDER: Record<string, { name: string; kurz: string }> = {
+  bw: { name: "Baden-Württemberg", kurz: "BW" },
+  by: { name: "Bayern", kurz: "BY" },
+  be: { name: "Berlin", kurz: "BE" },
+  br: { name: "Brandenburg", kurz: "BB" },
+  hb: { name: "Bremen", kurz: "HB" },
+  hh: { name: "Hamburg", kurz: "HH" },
+  he: { name: "Hessen", kurz: "HE" },
+  mv: { name: "Mecklenburg-Vorpommern", kurz: "MV" },
+  ni: { name: "Niedersachsen", kurz: "NI" },
+  nw: { name: "Nordrhein-Westfalen", kurz: "NW" },
+  rp: { name: "Rheinland-Pfalz", kurz: "RP" },
+  sl: { name: "Saarland", kurz: "SL" },
+  sn: { name: "Sachsen", kurz: "SN" },
+  st: { name: "Sachsen-Anhalt", kurz: "ST" },
+  sh: { name: "Schleswig-Holstein", kurz: "SH" },
+  th: { name: "Thüringen", kurz: "TH" }
+};
+export const LAND_CODES = Object.keys(LAENDER);
+
 // Amtsgerichte im Umkreis von Krefeld, Essen, Wuppertal, Duesseldorf (ueberschreibbar: ZVG_NAH="Krefeld,Essen,…")
 const NAH_STANDARD = [
   "Krefeld", "Kempen", "Viersen", "Nettetal", "Moers", "Geldern", "Neuss", "Mönchengladbach",
@@ -57,8 +78,25 @@ function entities(s: string): string {
     .replace(/&szlig;/g, "ß").replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)));
 }
 
+// Marco 09.12.2026: "CharlottenstraÃŸe" im Katalog. Das Portal mischt UTF-8 und Latin-1 auf einer Seite;
+// scheitert das strenge UTF-8-Dekodieren, werden die echten UTF-8-Stellen als Ã¤/ÃŸ/â‚¬ gelesen. Das wird hier repariert.
+const MOJIBAKE: [RegExp, string][] = [
+  [/Ã¤/g, "ä"], [/Ã¶/g, "ö"], [/Ã¼/g, "ü"], [/ÃŸ/g, "ß"], [/Ã„/g, "Ä"], [/Ã–/g, "Ö"], [/Ãœ/g, "Ü"],
+  [/Ã©/g, "é"], [/Ã¨/g, "è"], [/Ã¡/g, "á"], [/Ã /g, "à"], [/Ã§/g, "ç"], [/Ã±/g, "ñ"], [/Ã³/g, "ó"],
+  [/â‚¬/g, "€"], [/â€“/g, "–"], [/â€”/g, "—"], [/â€ž/g, "„"], [/â€œ/g, "“"], [/â€™/g, "’"], [/Â²/g, "²"],
+  [/Â /g, " "], [/Â§/g, "§"], [/Â°/g, "°"]
+];
+export function repariere(s: string): string;
+export function repariere(s: string | null): string | null;
+export function repariere(s: string | null): string | null {
+  if (s == null || !/[ÃÂâ]/.test(s)) return s;
+  let r = s;
+  for (const [re, ok] of MOJIBAKE) r = r.replace(re, ok);
+  return r;
+}
+
 function text(html: string): string {
-  return entities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  return repariere(entities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim());
 }
 
 /** Ortszeit Berlin -> UTC-Zeitpunkt (beruecksichtigt Sommerzeit). */
@@ -157,7 +195,7 @@ function dekodiere(buf: Buffer): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buf);
   } catch {
-    return new TextDecoder("windows-1252").decode(buf);
+    return repariere(new TextDecoder("windows-1252").decode(buf));
   }
 }
 
@@ -218,32 +256,94 @@ export async function fetchZvgList(land = "nw"): Promise<ZvgRow[]> {
   return parseZvgList(dekodiere(buf), land);
 }
 
-export function artGruppe(objectType: string): "mfh" | "wohnung" | "haus" | "sonstige" {
-  if (/Mehrfamilienhaus|Wohn-\s*\/\s*Geschäftshaus|Wohn- und Geschäftshaus/i.test(objectType)) return "mfh";
-  if (/Eigentumswohnung/i.test(objectType)) return "wohnung";
-  if (/Einfamilienhaus|Zweifamilienhaus|Doppelhaushälfte|Reihenhaus/i.test(objectType)) return "haus";
-  return "sonstige";
+// Objektarten genau wie im Suchformular des Portals. Ein Termin kann mehrere haben ("Garage, Mehrfamilienhaus").
+// Achtung: "Gewerbeeinheit (z.B. Laden, Büro)" enthaelt selbst ein Komma, darum wird nach bekannten Namen gesucht
+// statt am Komma zu trennen.
+export type ZvgGruppe = "mfh" | "wohnung" | "haus" | "gewerbe" | "grundstueck" | "stellplatz" | "sonstige";
+export const OBJEKTARTEN: { id: string; label: string; gruppe: ZvgGruppe; muster: RegExp }[] = [
+  { id: "mfh", label: "Mehrfamilienhaus", gruppe: "mfh", muster: /Mehrfamilienhaus/i },
+  { id: "wgh", label: "Wohn-/Geschäftshaus", gruppe: "mfh", muster: /Wohn-\s*\/\s*Gesch(?:ä|ae)ftshaus|Wohn- und Gesch(?:ä|ae)ftshaus/i },
+  { id: "etw12", label: "Wohnung 1–2 Zimmer", gruppe: "wohnung", muster: /Eigentumswohnung\s*\(1 bis 2/i },
+  { id: "etw34", label: "Wohnung 3–4 Zimmer", gruppe: "wohnung", muster: /Eigentumswohnung\s*\(3 bis 4/i },
+  { id: "etw5", label: "Wohnung ab 5 Zimmer", gruppe: "wohnung", muster: /Eigentumswohnung\s*\(ab 5/i },
+  { id: "etw", label: "Wohnung (o. Zimmerzahl)", gruppe: "wohnung", muster: /Eigentumswohnung(?!\s*\((?:1 bis|3 bis|ab 5))/i },
+  { id: "efh", label: "Einfamilienhaus", gruppe: "haus", muster: /Einfamilienhaus/i },
+  { id: "zfh", label: "Zweifamilienhaus", gruppe: "haus", muster: /Zweifamilienhaus/i },
+  { id: "dhh", label: "Doppelhaushälfte", gruppe: "haus", muster: /Doppelhaush(?:ä|ae)lfte/i },
+  { id: "rh", label: "Reihenhaus", gruppe: "haus", muster: /Reihenhaus/i },
+  { id: "gewerbe", label: "Gewerbeeinheit", gruppe: "gewerbe", muster: /Gewerbeeinheit/i },
+  { id: "gewgrund", label: "Gewerbegrundstück", gruppe: "gewerbe", muster: /gewerblich genutztes Grundst/i },
+  { id: "bau", label: "Baugrundstück", gruppe: "grundstueck", muster: /Baugrundst/i },
+  { id: "unbebaut", label: "Unbebautes Grundstück", gruppe: "grundstueck", muster: /unbebautes Grundst/i },
+  { id: "landforst", label: "Land-/Forstwirtschaft", gruppe: "grundstueck", muster: /land- und forstwirtschaftlich/i },
+  { id: "garage", label: "Garage", gruppe: "stellplatz", muster: /(?<![a-zäöüß])Garage/i },
+  { id: "stellplatz", label: "Stellplatz", gruppe: "stellplatz", muster: /Kfz-Stellplatz(?!\s*\(Tiefgarage)/i },
+  { id: "tg", label: "Tiefgaragenplatz", gruppe: "stellplatz", muster: /Stellplatz\s*\(Tiefgarage/i },
+  { id: "teileigentum", label: "Sonstiges Teileigentum", gruppe: "sonstige", muster: /sonstiges Teileigentum/i },
+  { id: "sonstiges", label: "Sonstiges", gruppe: "sonstige", muster: /(?:^|,\s*)Sonstiges\s*(?:,|$)/i }
+];
+export const GRUPPEN: { id: ZvgGruppe; label: string }[] = [
+  { id: "mfh", label: "Mehrfamilienhäuser" },
+  { id: "wohnung", label: "Wohnungen" },
+  { id: "haus", label: "Häuser" },
+  { id: "gewerbe", label: "Gewerbe" },
+  { id: "grundstueck", label: "Grundstücke" },
+  { id: "stellplatz", label: "Garagen & Stellplätze" },
+  { id: "sonstige", label: "Sonstiges" }
+];
+const GRUPPEN_RANG: ZvgGruppe[] = ["mfh", "wohnung", "haus", "gewerbe", "grundstueck", "stellplatz", "sonstige"];
+
+export function objektArten(objectType: string): { typen: string[]; gruppen: ZvgGruppe[]; haupt: ZvgGruppe } {
+  const typen = OBJEKTARTEN.filter((o) => o.muster.test(objectType)).map((o) => o.id);
+  const g = new Set<ZvgGruppe>(typen.map((t) => OBJEKTARTEN.find((o) => o.id === t)!.gruppe));
+  if (g.size === 0) g.add("sonstige");
+  const gruppen = GRUPPEN_RANG.filter((x) => g.has(x));
+  return { typen: typen.length ? typen : ["sonstiges"], gruppen, haupt: gruppen[0] };
+}
+
+/** Rueckwaertskompatibel: die eine Hauptgruppe eines Termins. */
+export function artGruppe(objectType: string): ZvgGruppe {
+  return objektArten(objectType).haupt;
 }
 
 let laeuft = false;
 
-// Stand des letzten Abrufversuchs (nur im Speicher; nach einem Neustart leer bis zum naechsten Versuch).
-const abruf: { versuchAm: Date | null; fehler: string | null } = { versuchAm: null, fehler: null };
-export function zvgStatus(): { versuchAm: Date | null; fehler: string | null; laeuft: boolean } {
-  return { ...abruf, laeuft };
+// Stand der Abrufversuche je Land (nur im Speicher; nach einem Neustart leer bis zum naechsten Versuch).
+type LandStatus = { versuchAm: Date | null; fehler: string | null; gelesen: number | null; okAm: Date | null };
+const abrufe: Record<string, LandStatus> = {};
+const fortschritt: { fertig: number; gesamt: number; aktuell: string | null } = { fertig: 0, gesamt: 0, aktuell: null };
+
+export function zvgStatus(): {
+  versuchAm: Date | null; fehler: string | null; laeuft: boolean;
+  fortschritt: { fertig: number; gesamt: number; aktuell: string | null };
+  laender: Record<string, LandStatus>;
+} {
+  const liste = Object.entries(abrufe);
+  const fehlerhaft = liste.filter(([, s]) => s.fehler);
+  const versuche = liste.map(([, s]) => s.versuchAm?.getTime() ?? 0);
+  return {
+    versuchAm: versuche.length ? new Date(Math.max(...versuche)) : null,
+    fehler: fehlerhaft.length
+      ? fehlerhaft.map(([l, s]) => `${LAENDER[l]?.kurz ?? l}: ${s.fehler}`).join(" | ")
+      : null,
+    laeuft,
+    fortschritt: { ...fortschritt },
+    laender: { ...abrufe }
+  };
 }
 
-/** Abruf + Abgleich. Fehlende Eintraege werden nur dann als "nicht mehr im Portal" markiert,
- *  wenn der Abruf plausibel vollstaendig war. */
-export async function syncZvg(land = "nw"): Promise<{ gelesen: number; neu: number; entfernt: number }> {
-  if (laeuft) return { gelesen: 0, neu: 0, entfernt: 0 };
-  laeuft = true;
-  abruf.versuchAm = new Date();
+/** Abruf + Abgleich EINES Landes. Fehlende Eintraege werden nur dann als "nicht mehr im Portal" markiert,
+ *  wenn der Abruf plausibel vollstaendig war. Kein eigener Sperr-Mechanismus: das macht syncAlle. */
+async function syncLand(land: string): Promise<{ gelesen: number; neu: number; entfernt: number }> {
+  const st: LandStatus = abrufe[land] ?? { versuchAm: null, fehler: null, gelesen: null, okAm: null };
+  abrufe[land] = st;
+  st.versuchAm = new Date();
   try {
     const start = new Date();
     const rows = await fetchZvgList(land);
     const bisher = await prisma.zvgListing.count({ where: { land, active: true } });
-    if (rows.length < 30 || (bisher > 100 && rows.length < bisher * 0.5)) {
+    // Kleine Laender (Bremen, Saarland) haben teils nur wenige Termine; darum relativ zum Bestand pruefen.
+    if (rows.length === 0 || (bisher >= 20 && rows.length < bisher * 0.5)) {
       throw new Error(`Abruf unplausibel: ${rows.length} Einträge (bisher ${bisher}) – Bestand bleibt unverändert`);
     }
     const vorher = new Set(
@@ -263,44 +363,328 @@ export async function syncZvg(land = "nw"): Promise<{ gelesen: number; neu: numb
       where: { land, active: true, lastSeenAt: { lt: start } },
       data: { active: false }
     });
-    abruf.fehler = null;
+    st.fehler = null;
+    st.gelesen = rows.length;
+    st.okAm = new Date();
+    katalogVeraltet();
     return { gelesen: rows.length, neu, entfernt: weg.count };
   } catch (e) {
-    abruf.fehler = fehlerText(e);
-    throw new Error(abruf.fehler);
+    st.fehler = fehlerText(e);
+    throw new Error(st.fehler);
+  }
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Alle Laender nacheinander abrufen, mit Pause dazwischen (Portal schonen).
+ *  nurFaellige = nur Laender, deren letzter erfolgreicher Abruf aelter als 20 Stunden ist. */
+export async function syncAlle(nurFaellige = false): Promise<{
+  gelesen: number; neu: number; entfernt: number; laender: number; fehler: string[];
+}> {
+  const summe = { gelesen: 0, neu: 0, entfernt: 0, laender: 0, fehler: [] as string[] };
+  if (laeuft) return summe;
+  laeuft = true;
+  try {
+    let liste = LAND_CODES;
+    if (nurFaellige) {
+      const letzte = await prisma.zvgListing.groupBy({ by: ["land"], _max: { lastSeenAt: true } });
+      const am = new Map(letzte.map((x) => [x.land, x._max.lastSeenAt?.getTime() ?? 0]));
+      liste = LAND_CODES.filter((l) => Date.now() - (am.get(l) ?? 0) >= 20 * 3600 * 1000);
+    }
+    fortschritt.fertig = 0;
+    fortschritt.gesamt = liste.length;
+    for (const land of liste) {
+      fortschritt.aktuell = land;
+      try {
+        const r = await syncLand(land);
+        summe.gelesen += r.gelesen;
+        summe.neu += r.neu;
+        summe.entfernt += r.entfernt;
+        summe.laender++;
+        console.log(`[zvg] ${LAENDER[land].kurz}: ${r.gelesen} gelesen, ${r.neu} neu, ${r.entfernt} nicht mehr im Portal`);
+      } catch (e) {
+        summe.fehler.push(`${LAENDER[land].kurz}: ${fehlerText(e)}`);
+        console.error(`[zvg] ${LAENDER[land].kurz} fehlgeschlagen:`, fehlerText(e));
+      }
+      fortschritt.fertig++;
+      if (fortschritt.fertig < liste.length) await pause(8_000);
+    }
+    return summe;
+  } finally {
+    fortschritt.aktuell = null;
+    laeuft = false;
+  }
+}
+
+/** Abruf eines einzelnen Landes (Admin, rueckwaertskompatibel). */
+export async function syncZvg(land = "nw"): Promise<{ gelesen: number; neu: number; entfernt: number }> {
+  if (laeuft) return { gelesen: 0, neu: 0, entfernt: 0 };
+  laeuft = true;
+  try {
+    return await syncLand(land);
   } finally {
     laeuft = false;
   }
 }
 
-/** Einmal am Tag abrufen. Prueft alle 3 Stunden, ob der letzte Abruf aelter als 20 Stunden ist
- *  (uebersteht Neustarts, ohne mehrfach am Tag abzurufen). Schlaegt ein Abruf fehl, wird er
- *  nach 10 Minuten wiederholt, hoechstens 5-mal; danach greift wieder der 3-Stunden-Takt.
+/** Einmal am Tag je Land abrufen. Prueft alle 3 Stunden, welche Laender aelter als 20 Stunden sind
+ *  (uebersteht Neustarts, ohne mehrfach am Tag abzurufen). Fehlgeschlagene Laender werden nach
+ *  15 Minuten erneut versucht, hoechstens 3-mal; danach greift wieder der 3-Stunden-Takt.
  *  Abschalten: ZVG_SYNC=off */
 export function startZvgScheduler(): void {
   if ((process.env.ZVG_SYNC || "").toLowerCase() === "off") return;
   let fehlversuche = 0;
   const lauf = async () => {
     try {
-      const letzter = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
-      const t = letzter._max.lastSeenAt?.getTime() ?? 0;
-      if (Date.now() - t < 20 * 3600 * 1000) return;
-      const r = await syncZvg("nw");
-      fehlversuche = 0;
-      console.log(`[zvg] Abruf NRW: ${r.gelesen} gelesen, ${r.neu} neu, ${r.entfernt} nicht mehr im Portal`);
-    } catch (e) {
-      console.error("[zvg] Abruf fehlgeschlagen:", fehlerText(e));
-      if (fehlversuche < 5) {
+      const r = await syncAlle(true);
+      if (r.fehler.length > 0 && fehlversuche < 3) {
         fehlversuche++;
-        console.error(`[zvg] neuer Versuch in 10 Minuten (${fehlversuche}/5)`);
-        setTimeout(lauf, 10 * 60 * 1000);
-      } else {
+        console.error(`[zvg] ${r.fehler.length} Land/Länder fehlgeschlagen, neuer Versuch in 15 Minuten (${fehlversuche}/3)`);
+        setTimeout(lauf, 15 * 60 * 1000);
+      } else if (r.fehler.length === 0) {
         fehlversuche = 0;
       }
+    } catch (e) {
+      console.error("[zvg] Abruf fehlgeschlagen:", fehlerText(e));
     }
   };
   setTimeout(lauf, 90_000);
   setInterval(lauf, 3 * 3600 * 1000);
+}
+
+// ============================================================
+// Katalog-Suche: Filtern, Facetten, Sortieren (Marco 09.12.2026)
+// ============================================================
+// Alle aktiven, kuenftigen Termine liegen vorbereitet im Speicher (bundesweit ca. 10-15 Tsd.).
+// Filtern/Sortieren/Zaehlen laeuft dann ohne Datenbank in wenigen Millisekunden. Nach jedem Abruf
+// und spaetestens nach 10 Minuten wird neu geladen.
+
+export type KatalogEintrag = {
+  id: string; zvgId: string; land: string; court: string; caseNumber: string | null; objectType: string;
+  address: string | null; plz: string | null; city: string | null; marketValue: number | null;
+  auctionDate: Date | null; detailUrl: string; createdAt: Date;
+  typen: string[]; gruppen: ZvgGruppe[]; haupt: ZvgGruppe; heu: string; terminMs: number;
+};
+
+let katalog: { am: number; eintraege: KatalogEintrag[] } | null = null;
+let katalogLaedt: Promise<KatalogEintrag[]> | null = null;
+function katalogVeraltet() {
+  katalog = null;
+}
+
+function normal(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+}
+
+async function holeKatalog(): Promise<KatalogEintrag[]> {
+  if (katalog && Date.now() - katalog.am < 10 * 60 * 1000) return katalog.eintraege;
+  if (katalogLaedt) return katalogLaedt;
+  katalogLaedt = (async () => {
+    // Heutige Termine bleiben bis Tagesende sichtbar.
+    const heute = new Date();
+    heute.setHours(0, 0, 0, 0);
+    const rows = await prisma.zvgListing.findMany({
+      where: { active: true, OR: [{ auctionDate: { gte: heute } }, { auctionDate: null }] },
+      orderBy: { auctionDate: "asc" }
+    });
+    const eintraege = rows.map((r) => {
+      const objectType = repariere(r.objectType);
+      const address = repariere(r.address);
+      const city = repariere(r.city);
+      const court = repariere(r.court);
+      const a = objektArten(objectType);
+      const l = LAENDER[r.land];
+      return {
+        id: r.id, zvgId: r.zvgId, land: r.land, court, caseNumber: r.caseNumber, objectType, address,
+        plz: r.plz, city, marketValue: r.marketValue, auctionDate: r.auctionDate, detailUrl: r.detailUrl,
+        createdAt: r.createdAt, typen: a.typen, gruppen: a.gruppen, haupt: a.haupt,
+        heu: normal(`${objectType} ${address ?? ""} ${city ?? ""} ${r.plz ?? ""} ${court} ${r.caseNumber ?? ""} ${l?.name ?? ""} ${l?.kurz ?? ""}`),
+        terminMs: r.auctionDate ? r.auctionDate.getTime() : Number.POSITIVE_INFINITY
+      };
+    });
+    katalog = { am: Date.now(), eintraege };
+    return eintraege;
+  })();
+  try {
+    return await katalogLaedt;
+  } finally {
+    katalogLaedt = null;
+  }
+}
+
+/** Der vorbereitete Katalog (aktive, kuenftige Termine) fuer andere Module, z. B. das Deal-Radar. */
+export async function katalogEintraege(): Promise<KatalogEintrag[]> {
+  return holeKatalog();
+}
+
+// Regionen fuer die Schnellwahl. "rheinruhr" = Amtsgerichte in NRW (ZVG_NAH), die anderen = PLZ-Bereiche.
+export const REGIONEN: { id: string; label: string; plz?: string[]; gerichteNah?: boolean }[] = [
+  { id: "rheinruhr", label: "Rhein-Ruhr", gerichteNah: true },
+  { id: "koeln", label: "Köln/Bonn", plz: ["50", "51", "53"] },
+  { id: "rheinmain", label: "Rhein-Main", plz: ["60", "61", "63", "65"] },
+  { id: "berlin", label: "Berlin", plz: ["10", "12", "13"] },
+  { id: "hamburg", label: "Hamburg", plz: ["20", "21", "22"] },
+  { id: "muenchen", label: "München", plz: ["80", "81", "82", "85"] },
+  { id: "stuttgart", label: "Stuttgart", plz: ["70", "71"] },
+  { id: "sachsen", label: "Leipzig/Dresden", plz: ["01", "04"] }
+];
+
+export type ZvgSuche = {
+  q?: string;
+  laender?: string[];
+  region?: string;
+  plz?: string[];
+  gerichte?: string[];
+  gruppen?: string[];
+  typen?: string[];
+  wertMin?: number | null;
+  wertMax?: number | null;
+  mitWert?: boolean;
+  tage?: number | null;      // naechste X Tage
+  von?: string | null;       // JJJJ-MM-TT
+  bis?: string | null;
+  neuTage?: number | null;   // in den letzten X Tagen neu im Katalog
+  sort?: string;
+  dir?: "asc" | "desc";
+  offset?: number;
+  limit?: number;
+};
+
+function tagBeginn(s: string): number | null {
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? berlinZeit(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0).getTime() : null;
+}
+
+export async function zvgSuche(p: ZvgSuche) {
+  const alle = await holeKatalog();
+  const jetzt = Date.now();
+  const heute0 = new Date();
+  heute0.setHours(0, 0, 0, 0);
+
+  const nah = new Set(nahGerichte());
+  const region = REGIONEN.find((r) => r.id === p.region);
+  const laender = new Set((p.laender ?? []).filter((l) => LAENDER[l]));
+  const plz = [...(p.plz ?? []).map((x) => x.replace(/\D/g, "")).filter(Boolean), ...(region?.plz ?? [])];
+  const gerichte = new Set(p.gerichte ?? []);
+  const gruppen = new Set(p.gruppen ?? []);
+  const typen = new Set(p.typen ?? []);
+  const woerter = normal(p.q ?? "").split(/\s+/).filter(Boolean).slice(0, 8);
+  const vonMs = p.von ? tagBeginn(p.von) : null;
+  const bisMs = p.bis ? tagBeginn(p.bis) : null;
+  const tageMs = p.tage ? heute0.getTime() + (p.tage + 1) * 86_400_000 : null;
+  const neuMs = p.neuTage ? jetzt - p.neuTage * 86_400_000 : null;
+
+  // Jede Bedingung einzeln, damit die Facetten "alle anderen Filter, nur diesen nicht" zaehlen koennen.
+  type Dim = "land" | "region" | "gericht" | "art" | "rest";
+  const pruefe = (e: KatalogEintrag, ohne?: Dim): boolean => {
+    if (ohne !== "land" && laender.size && !laender.has(e.land)) return false;
+    if (ohne !== "region") {
+      if (region?.gerichteNah && !(e.land === "nw" && nah.has(e.court))) return false;
+      if (plz.length && !(e.plz && plz.some((x) => e.plz!.startsWith(x)))) return false;
+    }
+    if (ohne !== "gericht" && gerichte.size && !gerichte.has(`${e.land}:${e.court}`)) return false;
+    if (ohne !== "art") {
+      if (gruppen.size && !e.gruppen.some((g) => gruppen.has(g))) return false;
+      if (typen.size && !e.typen.some((t) => typen.has(t))) return false;
+    }
+    if (ohne !== "rest") {
+      if (woerter.length && !woerter.every((w) => e.heu.includes(w))) return false;
+      if (p.mitWert && !e.marketValue) return false;
+      if (p.wertMin != null && !(e.marketValue != null && e.marketValue >= p.wertMin)) return false;
+      if (p.wertMax != null && !(e.marketValue != null && e.marketValue <= p.wertMax)) return false;
+      if (vonMs != null && !(e.terminMs >= vonMs)) return false;
+      if (bisMs != null && !(e.terminMs < bisMs + 86_400_000)) return false;
+      if (tageMs != null && !(e.terminMs < tageMs)) return false;
+      if (neuMs != null && !(e.createdAt.getTime() >= neuMs)) return false;
+    }
+    return true;
+  };
+
+  const treffer: KatalogEintrag[] = [];
+  const fLand: Record<string, number> = {};
+  const fGericht: Record<string, number> = {};
+  const fGruppe: Record<string, number> = {};
+  const fTyp: Record<string, number> = {};
+  const fRegion: Record<string, number> = {};
+  let summeWert = 0;
+  for (const e of alle) {
+    const ok = pruefe(e);
+    if (ok) {
+      treffer.push(e);
+      summeWert += e.marketValue ?? 0;
+    }
+    if (ok || pruefe(e, "land")) fLand[e.land] = (fLand[e.land] ?? 0) + 1;
+    if (ok || pruefe(e, "gericht")) fGericht[`${e.land}:${e.court}`] = (fGericht[`${e.land}:${e.court}`] ?? 0) + 1;
+    if (ok || pruefe(e, "art")) {
+      for (const g of e.gruppen) fGruppe[g] = (fGruppe[g] ?? 0) + 1;
+      for (const t of e.typen) fTyp[t] = (fTyp[t] ?? 0) + 1;
+    }
+    if (pruefe(e, "region")) {
+      for (const r of REGIONEN) {
+        const passt = r.gerichteNah ? e.land === "nw" && nah.has(e.court) : !!(e.plz && r.plz!.some((x) => e.plz!.startsWith(x)));
+        if (passt) fRegion[r.id] = (fRegion[r.id] ?? 0) + 1;
+      }
+    }
+  }
+
+  // Sortieren. Eintraege ohne Wert/Ort/Termin stehen immer hinten, egal in welche Richtung.
+  const dir = p.dir === "desc" ? -1 : 1;
+  const nachTermin = (a: KatalogEintrag, b: KatalogEintrag) => a.terminMs - b.terminMs;
+  const mitLeer = <T>(f: (e: KatalogEintrag) => T | null, cmp: (x: T, y: T) => number) =>
+    (a: KatalogEintrag, b: KatalogEintrag) => {
+      const x = f(a), y = f(b);
+      if (x == null && y == null) return nachTermin(a, b);
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return dir * cmp(x, y) || nachTermin(a, b);
+    };
+  const txt = (x: string, y: string) => x.localeCompare(y, "de");
+  const num = (x: number, y: number) => x - y;
+  const sortierer: Record<string, (a: KatalogEintrag, b: KatalogEintrag) => number> = {
+    termin: mitLeer((e) => (Number.isFinite(e.terminMs) ? e.terminMs : null), num),
+    wert: mitLeer((e) => e.marketValue, num),
+    ort: mitLeer((e) => e.city, txt),
+    plz: mitLeer((e) => e.plz, txt),
+    gericht: mitLeer((e) => e.court, txt),
+    land: mitLeer((e) => LAENDER[e.land]?.name ?? e.land, txt),
+    art: mitLeer((e) => GRUPPEN_RANG.indexOf(e.haupt), num),
+    neu: mitLeer((e) => e.createdAt.getTime(), num)
+  };
+  treffer.sort(sortierer[p.sort ?? "termin"] ?? sortierer.termin);
+
+  const offset = Math.max(0, p.offset ?? 0);
+  const limit = Math.min(600, Math.max(1, p.limit ?? 30));
+  const seite = treffer.slice(offset, offset + limit).map((e) => ({
+    id: e.id, zvgId: e.zvgId, land: e.land, court: e.court, caseNumber: e.caseNumber, objectType: e.objectType,
+    gruppe: e.haupt, typen: e.typen, address: e.address, plz: e.plz, city: e.city, marketValue: e.marketValue,
+    // Wertgrenzen im ersten Termin (§ 85a, § 74a ZVG) – reine Rechnung aus dem Verkehrswert
+    halb: e.marketValue ? Math.round(e.marketValue * 0.5) : null,
+    sieben: e.marketValue ? Math.round(e.marketValue * 0.7) : null,
+    auctionDate: e.auctionDate ? e.auctionDate.toISOString() : null,
+    neu: jetzt - e.createdAt.getTime() < 3 * 86_400_000,
+    detailUrl: e.detailUrl
+  }));
+
+  const gerichtListe = Object.entries(fGericht)
+    .map(([k, n]) => {
+      const i = k.indexOf(":");
+      return { id: k, land: k.slice(0, i), name: k.slice(i + 1), anzahl: n };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+
+  return {
+    gesamt: treffer.length,
+    summeWert,
+    katalogGesamt: alle.length,
+    items: seite,
+    facetten: {
+      laender: LAND_CODES.map((l) => ({ id: l, name: LAENDER[l].name, kurz: LAENDER[l].kurz, anzahl: fLand[l] ?? 0 })),
+      regionen: REGIONEN.map((r) => ({ id: r.id, label: r.label, anzahl: fRegion[r.id] ?? 0 })),
+      gerichte: gerichtListe,
+      gruppen: GRUPPEN.map((g) => ({ ...g, anzahl: fGruppe[g.id] ?? 0 })),
+      typen: OBJEKTARTEN.map((o) => ({ id: o.id, label: o.label, gruppe: o.gruppe, anzahl: fTyp[o.id] ?? 0 }))
+    }
+  };
 }
 
 // ============================================================

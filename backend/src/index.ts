@@ -35,8 +35,11 @@ import {
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
 import {
-  artGruppe, fetchZvgAnhang, fetchZvgDetail, nahGerichte, startZvgScheduler, syncZvg, zvgAusUrl, zvgStatus
+  fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
+import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
+import { plzBekannt } from "./lib/geo.js";
+import type { AssetType } from "@prisma/client";
 import { verifyToken } from "@clerk/backend";
 import {
   countActiveListings,
@@ -1078,64 +1081,79 @@ app.post("/import/auction-list", bookmarkletCors, requireAuth, async (req, res) 
 // Zwangsversteigerungen – Katalog aus dem taeglichen Abruf (lib/zvg.ts)
 // ============================================================
 
-// GET /zvg?region=nah|alle&art=mfh|wohnung|haus|alle&q=...
+// GET /zvg – Katalog durchsuchen (Marco 09.12.2026: bundesweit, starke Filter + Sortierung wie in Nous).
+// Parameter (alle optional, Listen kommagetrennt):
+//   q, laender=nw,by, region=rheinruhr|koeln|…, plz=40,41, gerichte=nw:Krefeld, gruppen=mfh,wohnung,
+//   typen=etw34,efh, wertMin, wertMax, mitWert=1, tage=30, von=JJJJ-MM-TT, bis=JJJJ-MM-TT, neuTage=7,
+//   sort=termin|wert|ort|plz|gericht|land|art|neu, dir=asc|desc, offset, limit
+// Alt (weiter verstanden): region=nah|alle, art=mfh|wohnung|haus|alle
 app.get("/zvg", async (req, res) => {
-  const region = req.query.region === "alle" ? "alle" : "nah";
-  const art = typeof req.query.art === "string" ? req.query.art : "alle";
-  const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase().slice(0, 80) : "";
-  const nah = nahGerichte();
+  const str = (k: string) => (typeof req.query[k] === "string" ? (req.query[k] as string).trim() : "");
+  const liste = (k: string) => str(k).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 200);
+  const zahl = (k: string) => {
+    const n = Number(str(k).replace(/\./g, "").replace(",", "."));
+    return str(k) !== "" && Number.isFinite(n) ? n : null;
+  };
+  const datum = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(str(k)) ? str(k) : null);
 
-  const alle = await prisma.zvgListing.findMany({
-    where: {
-      active: true,
-      auctionDate: { gte: new Date() },
-      ...(region === "nah" ? { court: { in: nah } } : {})
-    },
-    orderBy: { auctionDate: "asc" },
-    take: 1500
+  let region = str("region");
+  let laender = liste("laender");
+  if (region === "nah") region = "rheinruhr";
+  if (region === "alle") {
+    region = "";
+    if (laender.length === 0) laender = ["nw"];
+  }
+  let gruppen = liste("gruppen");
+  const art = str("art");
+  if (gruppen.length === 0 && art && art !== "alle") gruppen = [art];
+
+  const ergebnis = await zvgSuche({
+    q: str("q").slice(0, 120),
+    laender,
+    region,
+    plz: liste("plz"),
+    gerichte: liste("gerichte"),
+    gruppen,
+    typen: liste("typen"),
+    wertMin: zahl("wertMin"),
+    wertMax: zahl("wertMax"),
+    mitWert: str("mitWert") === "1",
+    tage: zahl("tage"),
+    von: datum("von"),
+    bis: datum("bis"),
+    neuTage: zahl("neuTage"),
+    sort: str("sort") || "termin",
+    dir: str("dir") === "desc" ? "desc" : "asc",
+    offset: zahl("offset") ?? 0,
+    limit: zahl("limit") ?? 30
   });
+
   const stand = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
   const ich = await prisma.user.findUnique({ where: { id: req.userId! }, select: { isAdmin: true } });
   const abruf = zvgStatus();
-
-  const zaehler = { mfh: 0, wohnung: 0, haus: 0, sonstige: 0 };
-  const items = [];
-  for (const r of alle) {
-    const gruppe = artGruppe(r.objectType);
-    if (q && !`${r.objectType} ${r.address ?? ""} ${r.court} ${r.caseNumber ?? ""}`.toLowerCase().includes(q)) continue;
-    zaehler[gruppe]++;
-    if (art !== "alle" && art !== gruppe) continue;
-    items.push({
-      id: r.id,
-      zvgId: r.zvgId,
-      land: r.land,
-      court: r.court,
-      caseNumber: r.caseNumber,
-      objectType: r.objectType,
-      gruppe,
-      address: r.address,
-      plz: r.plz,
-      city: r.city,
-      marketValue: r.marketValue,
-      // Wertgrenzen im ersten Termin (§ 85a, § 74a ZVG) – reine Rechnung aus dem Verkehrswert
-      halb: r.marketValue ? Math.round(r.marketValue * 0.5) : null,
-      sieben: r.marketValue ? Math.round(r.marketValue * 0.7) : null,
-      auctionDate: r.auctionDate ? r.auctionDate.toISOString() : null,
-      detailUrl: r.detailUrl
-    });
+  let adminLaender: { id: string; kurz: string; name: string; aktiv: number; letzterAbruf: string | null; fehler: string | null }[] | null = null;
+  if (ich?.isAdmin) {
+    const je = await prisma.zvgListing.groupBy({ by: ["land"], where: { active: true }, _count: { _all: true }, _max: { lastSeenAt: true } });
+    const m = new Map(je.map((x) => [x.land, x]));
+    adminLaender = Object.entries(LAENDER).map(([id, l]) => ({
+      id, kurz: l.kurz, name: l.name,
+      aktiv: m.get(id)?._count._all ?? 0,
+      letzterAbruf: m.get(id)?._max.lastSeenAt?.toISOString() ?? null,
+      fehler: abruf.laender[id]?.fehler ?? null
+    }));
   }
+
   return res.json({
     stand: stand._max.lastSeenAt ? stand._max.lastSeenAt.toISOString() : null,
-    region,
-    gerichte: region === "nah" ? nah.length : null,
-    zaehler,
-    gesamt: items.length,
-    items: items.slice(0, 400),
+    ...ergebnis,
     // Abruf-Zustand: alle sehen nur, DASS er gestoert ist; den Fehlertext sieht nur der Admin.
     abrufGestoert: !!abruf.fehler,
     istAdmin: !!ich?.isAdmin,
+    abrufLaeuft: ich?.isAdmin ? abruf.laeuft : false,
+    abrufFortschritt: ich?.isAdmin ? abruf.fortschritt : null,
     abrufFehler: ich?.isAdmin ? abruf.fehler : null,
-    abrufVersuchAm: ich?.isAdmin && abruf.versuchAm ? abruf.versuchAm.toISOString() : null
+    abrufVersuchAm: ich?.isAdmin && abruf.versuchAm ? abruf.versuchAm.toISOString() : null,
+    adminLaender
   });
 });
 
@@ -1246,16 +1264,115 @@ app.get("/properties/:id/bekanntmachung", async (req, res) => {
   }
 });
 
-// POST /admin/zvg/sync – Abruf sofort starten (nur Admin; sonst laeuft er einmal taeglich von selbst).
+// POST /admin/zvg/sync[?land=nw] – Abruf sofort starten (nur Admin; sonst laeuft er einmal taeglich von selbst).
+// Ohne land: alle 16 Laender im Hintergrund (dauert einige Minuten, Fortschritt ueber GET /zvg).
 app.post("/admin/zvg/sync", async (req, res) => {
   const u = await prisma.user.findUnique({ where: { id: req.userId! }, select: { isAdmin: true } });
   if (!u?.isAdmin) return res.status(403).json({ error: "Nur für Admins" });
-  if (zvgStatus().laeuft) return res.status(409).json({ error: "Ein Abruf läuft bereits. Bitte in einer Minute neu laden." });
-  try {
-    return res.json(await syncZvg("nw"));
-  } catch (e) {
-    return res.status(502).json({ error: e instanceof Error ? e.message : "Abruf fehlgeschlagen" });
+  if (zvgStatus().laeuft) return res.status(409).json({ error: "Ein Abruf läuft bereits. Fortschritt steht oben im Kasten." });
+  const land = typeof req.query.land === "string" ? req.query.land : "";
+  if (land) {
+    if (!LAENDER[land]) return res.status(400).json({ error: "Unbekanntes Land" });
+    try {
+      return res.json(await syncZvg(land));
+    } catch (e) {
+      return res.status(502).json({ error: e instanceof Error ? e.message : "Abruf fehlgeschlagen" });
+    }
   }
+  void syncAlle(false).catch((e) => console.error("[zvg] Abruf aller Länder:", e));
+  return res.status(202).json({ gestartet: true, laender: Object.keys(LAENDER).length });
+});
+
+// ============================================================
+// Deal-Radar (Marco 09.12.2026): KI-Kandidaten aus dem Versteigerungskatalog + Szenario-Studio
+// ============================================================
+app.use("/radar", requireAuth);
+
+// GET /radar – Vorlieben (gespeichert/vorgeschlagen/wirksam) + letzter Suchlauf
+app.get("/radar", async (req, res) => {
+  const userId = req.userId!;
+  const vl = await radarVorlieben(userId);
+  const r = await prisma.dealRadar.findUnique({ where: { userId } });
+  let status = r?.status ?? "leer";
+  // Lauf haengt (z. B. Neustart des Servers mitten im Lauf)
+  if (status === "laeuft" && !radarLaeuft(userId)) status = r?.ergebnis ? "fertig" : "leer";
+  return res.json({
+    status,
+    fehler: r?.fehler ?? null,
+    ergebnis: r?.ergebnis ?? null,
+    aktualisiert: r?.updatedAt?.toISOString() ?? null,
+    vorlieben: vl
+  });
+});
+
+// POST /radar/lauf – Suchlauf starten (Hintergrund, ca. 1-2 Minuten)
+app.post("/radar/lauf", async (req, res) => {
+  const r = await radarStarten(req.userId!);
+  if (!r.gestartet) {
+    return res.status(r.grund === "vorlieben" ? 400 : 409).json({
+      error: r.grund === "vorlieben" ? "Bitte zuerst Standort (PLZ) oder Regionen angeben." : "Die Suche läuft bereits."
+    });
+  }
+  return res.status(202).json({ gestartet: true });
+});
+
+// PUT /radar/vorlieben – Vorlieben ins Investor-Profil schreiben
+app.put("/radar/vorlieben", async (req, res) => {
+  const b = z.object({
+    homePlz: z.string().regex(/^\d{5}$/).nullable().optional(),
+    radiusKm: z.number().int().min(5).max(800).nullable().optional(),
+    regionen: z.array(z.string().min(1).max(80)).max(40).optional(),
+    minPreis: z.number().int().min(0).nullable().optional(),
+    maxPreis: z.number().int().min(0).nullable().optional(),
+    arten: z.array(z.enum(["mfh", "wohnung", "haus", "gewerbe", "grundstueck"])).optional(),
+    strategie: z.enum(["FLIP", "HOLD", "BEIDES"]).optional(),
+    sanierungsbudget: z.number().int().min(0).nullable().optional(),
+    eigenkapital: z.number().int().min(0).nullable().optional(),
+    steuerModus: z.enum(["PRIVAT", "GMBH"]).optional(),
+    ohneTeilung: z.boolean().optional()
+  }).safeParse(req.body ?? {});
+  if (!b.success) return res.status(400).json({ error: "Ungültige Angaben", details: b.error.flatten() });
+  const v = b.data;
+  if (v.homePlz && !plzBekannt(v.homePlz)) return res.status(400).json({ error: `Die PLZ ${v.homePlz} ist unbekannt.` });
+  const daten = {
+    ...(v.homePlz !== undefined ? { homePlz: v.homePlz } : {}),
+    ...(v.radiusKm !== undefined ? { radiusKm: v.radiusKm } : {}),
+    ...(v.regionen !== undefined ? { preferredRegions: v.regionen } : {}),
+    ...(v.minPreis !== undefined ? { minTicketSize: v.minPreis } : {}),
+    ...(v.maxPreis !== undefined ? { maxTicketSize: v.maxPreis } : {}),
+    ...(v.arten !== undefined ? { preferredAssetTypes: [...new Set(v.arten.map((a) => GRUPPE_ZU_ASSET[a]))] as AssetType[] } : {}),
+    ...(v.strategie !== undefined ? { strategy: v.strategie } : {}),
+    ...(v.sanierungsbudget !== undefined ? { renovationBudget: v.sanierungsbudget } : {}),
+    ...(v.eigenkapital !== undefined ? { equity: v.eigenkapital } : {}),
+    ...(v.steuerModus !== undefined ? { taxMode: v.steuerModus } : {}),
+    ...(v.ohneTeilung !== undefined ? { excludePartition: v.ohneTeilung } : {})
+  };
+  const userId = req.userId!;
+  await prisma.investorProfile.upsert({ where: { userId }, update: daten, create: { userId, ...daten } });
+  return res.json({ vorlieben: await radarVorlieben(userId) });
+});
+
+// GET /radar/szenario/:listingId – Daten fuer das Szenario-Studio (holt Bekanntmachung/KI-Schaetzung bei Bedarf)
+app.get("/radar/szenario/:listingId", async (req, res) => {
+  const d = await szenarioDaten(req.userId!, req.params.listingId);
+  if (!d) return res.status(404).json({ error: "Termin nicht gefunden" });
+  return res.json(d);
+});
+
+// PUT /radar/szenario/:listingId – Reglerstellung merken
+app.put("/radar/szenario/:listingId", async (req, res) => {
+  const b = z.object({ eingaben: z.record(z.string(), z.union([z.number(), z.string()])) }).safeParse(req.body ?? {});
+  if (!b.success) return res.status(400).json({ error: "Ungültige Angaben" });
+  const userId = req.userId!;
+  const listingId = req.params.listingId;
+  const da = await prisma.zvgListing.findUnique({ where: { id: listingId }, select: { id: true } });
+  if (!da) return res.status(404).json({ error: "Termin nicht gefunden" });
+  await prisma.zvgSzenario.upsert({
+    where: { userId_zvgListingId: { userId, zvgListingId: listingId } },
+    create: { userId, zvgListingId: listingId, eingaben: b.data.eingaben },
+    update: { eingaben: b.data.eingaben }
+  });
+  return res.json({ ok: true });
 });
 
 app.post("/properties/:id/recompute-bid-limit", async (req, res) => {

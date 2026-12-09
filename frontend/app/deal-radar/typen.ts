@@ -1,0 +1,121 @@
+// Antworten der Deal-Radar-Endpunkte (Backend: lib/radar.ts)
+
+export type Strategie = "FLIP" | "HOLD" | "BEIDES";
+export type Vorlieben = {
+  homePlz: string | null;
+  radiusKm: number | null;
+  regionen: string[];
+  minPreis: number | null;
+  maxPreis: number | null;
+  arten: string[];
+  strategie: Strategie;
+  sanierungsbudget: number | null;
+  eigenkapital: number | null;
+  steuerModus: "PRIVAT" | "GMBH";
+  ohneTeilung: boolean;
+};
+export type KiKandidat = {
+  id: string;
+  eignung: number;
+  strategie: "FLIP" | "HOLD" | "BEIDES" | "KEINE";
+  wohnflaeche_qm: number;
+  wohnflaeche_geschaetzt: boolean;
+  miete_qm: number;
+  verkaufspreis_qm_saniert: number;
+  sanierung_qm: number;
+  zustand: "gut" | "mittel" | "schlecht" | "unbekannt";
+  lage: "sehr gut" | "gut" | "mittel" | "einfach";
+  risiken: string[];
+  begruendung: string;
+};
+export type DetailAuszug = {
+  wohnflaeche: number | null;
+  grundstueck: number | null;
+  baujahr: number | null;
+  teilungsversteigerung: boolean;
+  art: string | null;
+  gutachten: boolean;
+  anhaenge: number;
+  beschreibung: string | null;
+};
+export type Kennzahlen = {
+  gebot: number;
+  wohnflaeche: number;
+  flipGewinn: number;
+  flipRenditeJahr: number;
+  flipMarge: number;
+  holdBrutto: number;
+  holdCashflowMonat: number;
+  holdIrr: number | null;
+  sanierung: number;
+};
+export type Kandidat = {
+  id: string;
+  zvgId: string;
+  land: string;
+  court: string;
+  caseNumber: string | null;
+  objectType: string;
+  gruppe: string;
+  address: string | null;
+  plz: string | null;
+  city: string | null;
+  marketValue: number | null;
+  auctionDate: string | null;
+  entfernungKm: number | null;
+  vorab: number;
+  score: number;
+  detail: DetailAuszug | null;
+  ki: KiKandidat | null;
+  kennzahlen: Kennzahlen | null;
+};
+export type RadarAntwort = {
+  status: "leer" | "laeuft" | "fertig" | "fehler";
+  fehler: string | null;
+  aktualisiert: string | null;
+  ergebnis: {
+    stand: string;
+    vorlieben: Vorlieben;
+    geprueft: { katalog: number; nachFilter: number; gelesen: number; bewertet: number };
+    hinweis: string;
+    kiFehler: string | null;
+    kandidaten: Kandidat[];
+  } | null;
+  vorlieben: {
+    gespeichert: Partial<Vorlieben>;
+    vorschlag: Partial<Vorlieben>;
+    grundlage: number;
+    wirksam: Vorlieben;
+    vollstaendig: boolean;
+  };
+};
+
+export const LAND_KURZ: Record<string, string> = {
+  bw: "BW", by: "BY", be: "BE", br: "BB", hb: "HB", hh: "HH", he: "HE", mv: "MV",
+  ni: "NI", nw: "NW", rp: "RP", sl: "SL", sn: "SN", st: "ST", sh: "SH", th: "TH"
+};
+export const LAND_NAME: Record<string, string> = {
+  bw: "Baden-Württemberg", by: "Bayern", be: "Berlin", br: "Brandenburg", hb: "Bremen", hh: "Hamburg",
+  he: "Hessen", mv: "Mecklenburg-Vorpommern", ni: "Niedersachsen", nw: "Nordrhein-Westfalen",
+  rp: "Rheinland-Pfalz", sl: "Saarland", sn: "Sachsen", st: "Sachsen-Anhalt", sh: "Schleswig-Holstein", th: "Thüringen"
+};
+export const ARTEN: { id: string; label: string }[] = [
+  { id: "mfh", label: "Mehrfamilienhäuser" },
+  { id: "wohnung", label: "Wohnungen" },
+  { id: "haus", label: "Ein-/Zweifamilienhäuser" },
+  { id: "gewerbe", label: "Gewerbe" },
+  { id: "grundstueck", label: "Grundstücke" }
+];
+export const STRATEGIE_TEXT: Record<string, string> = {
+  FLIP: "Fix & Flip", HOLD: "Buy & Hold", BEIDES: "Flip oder Hold", KEINE: "eher ungeeignet"
+};
+
+export function tageBis(iso: string) {
+  const d = Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+  return d === 0 ? "heute" : d === 1 ? "morgen" : `in ${d} Tagen`;
+}
+export function terminText(iso: string) {
+  return new Date(iso).toLocaleString("de-DE", {
+    timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+  });
+}

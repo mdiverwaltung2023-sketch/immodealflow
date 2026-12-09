@@ -1291,3 +1291,79 @@ export async function generateExposeCopy(input: {
     rawJson: data
   };
 }
+
+
+// ============================================================
+// Deal-Radar (Marco 09.12.2026): Versteigerungs-Kandidaten bewerten
+// ============================================================
+// Die KI bekommt NUR Fakten aus Terminliste und Bekanntmachung plus die Vorlieben des Nutzers.
+// Sie schaetzt Marktmiete, Verkaufspreis saniert und Sanierungsbedarf je m² und begruendet ihre Wahl.
+// Die Zahlen sind Schaetzungen auf allgemeiner Marktkenntnis; die Oberflaeche sagt das dazu.
+
+export type RadarKiKandidat = {
+  id: string;
+  eignung: number;
+  strategie: "FLIP" | "HOLD" | "BEIDES" | "KEINE";
+  wohnflaeche_qm: number;
+  wohnflaeche_geschaetzt: boolean;
+  miete_qm: number;
+  verkaufspreis_qm_saniert: number;
+  sanierung_qm: number;
+  zustand: "gut" | "mittel" | "schlecht" | "unbekannt";
+  lage: "sehr gut" | "gut" | "mittel" | "einfach";
+  risiken: string[];
+  begruendung: string;
+};
+
+export async function radarKiBewertung(input: {
+  vorlieben: string;
+  kandidaten: string;
+}): Promise<{ kandidaten: RadarKiKandidat[]; hinweis: string; model: string }> {
+  const { data, model } = await callWithTool<{ kandidaten: RadarKiKandidat[]; hinweis: string }>({
+    systemPrompt:
+      "Du bist ein erfahrener Immobilien-Investor und Gutachter in Deutschland, spezialisiert auf Zwangsversteigerungen. " +
+      "Du bewertest Versteigerungstermine fuer einen Investor nach seinen Vorlieben. Schaetze je Objekt realistisch aus deiner " +
+      "Marktkenntnis der konkreten Lage (Stadt/Stadtteil/PLZ): ortsuebliche Kaltmiete je m² nach einfacher Sanierung, erzielbaren " +
+      "Verkaufspreis je m² saniert und Sanierungskosten je m² (Zustand aus Baujahr und Beschreibung ableiten; ohne Angaben vorsichtig " +
+      "mittleren Bedarf annehmen). Fehlt die Wohnflaeche, schaetze sie aus Objektart, Verkehrswert und Lage und markiere sie als geschaetzt. " +
+      "Bei Mehrfamilienhaeusern ist die Wohnflaeche die Summe aller Wohnungen. Fuer Garagen, Stellplaetze und reine Grundstuecke ohne " +
+      "Wohnflaeche setze strategie KEINE und eignung niedrig. Typische Risiken bei Versteigerungen: kein Innenbesichtigungsrecht, " +
+      "Teilungsversteigerung (Miteigentuemer bieten mit), bestehen bleibende Rechte, Mieter/Bewohner, Sanierungsstau, Hausgeldrueckstaende bei ETW. " +
+      "Sei ehrlich und eher vorsichtig. Antworte auf Deutsch, kurz und konkret. Keine Anlageberatung, sondern eine Einschaetzung.",
+    userMessage: `VORLIEBEN DES INVESTORS:\n${input.vorlieben}\n\nKANDIDATEN (Fakten aus Terminliste und Bekanntmachung):\n${input.kandidaten}\n\nBewerte JEDEN Kandidaten (gleiche id zurueckgeben).`,
+    toolName: "radar_bewertung",
+    toolDescription: "Liefert je Versteigerungs-Kandidat Eignung, Marktschaetzungen je m², Risiken und eine kurze Begruendung.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kandidaten: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              eignung: { type: "number", description: "0-100: wie gut passt das Objekt zu Vorlieben UND ist rechnerisch attraktiv" },
+              strategie: { type: "string", enum: ["FLIP", "HOLD", "BEIDES", "KEINE"], description: "wofuer sich das Objekt eher eignet" },
+              wohnflaeche_qm: { type: "number", description: "Wohnflaeche gesamt in m² (aus Bekanntmachung oder geschaetzt)" },
+              wohnflaeche_geschaetzt: { type: "boolean" },
+              miete_qm: { type: "number", description: "ortsuebliche Kaltmiete EUR/m²/Monat nach einfacher Sanierung" },
+              verkaufspreis_qm_saniert: { type: "number", description: "erzielbarer Verkaufspreis EUR/m² nach Sanierung" },
+              sanierung_qm: { type: "number", description: "Sanierungskosten EUR/m² Wohnflaeche" },
+              zustand: { type: "string", enum: ["gut", "mittel", "schlecht", "unbekannt"] },
+              lage: { type: "string", enum: ["sehr gut", "gut", "mittel", "einfach"] },
+              risiken: { type: "array", items: { type: "string" }, description: "max. 3 kurze Stichpunkte" },
+              begruendung: { type: "string", description: "1-2 Saetze: warum (nicht) passend, was ist der Hebel" }
+            },
+            required: ["id", "eignung", "strategie", "wohnflaeche_qm", "wohnflaeche_geschaetzt", "miete_qm",
+              "verkaufspreis_qm_saniert", "sanierung_qm", "zustand", "lage", "risiken", "begruendung"]
+          }
+        },
+        hinweis: { type: "string", description: "Ein Satz zur Datenqualitaet der Schaetzungen" }
+      },
+      required: ["kandidaten", "hinweis"]
+    },
+    maxTokens: 8000,
+    temperature: 0.2
+  });
+  return { ...data, model };
+}
