@@ -1,1 +1,1 @@
-Deal-Radar: Suchgebiet waehlbar - Umkreis um PLZ, bestimmte Bundeslaender oder bundesweit (Naehe zum Wohnort zaehlt dann als Plus). Profilfelder searchScope/searchStates, Migration 20261209140000_deal_radar_gebiet.
+Deal-Radar: Suchgebiet waehlbar (Umkreis, Bundeslaender, bundesweit; Migration 20261209140000_deal_radar_gebiet). Karten-Link (Google Maps) an jeder Adresse. Strassenansicht des Objekts (Google Street View, nur mit GOOGLE_MAPS_API_KEY, erst Metadaten pruefen, 7 Tage Cache) in Deal-Radar, Szenario-Studio und Versteigerungskarten.

@@ -6,6 +6,8 @@
 // einklappbare Filtergruppen, Schnellansichten + eigene gespeicherte Ansichten, Karten- oder Tabellenansicht.
 // Gefiltert, gezaehlt und sortiert wird auf dem Server ueber den ganzen Katalog.
 
+import { HausFoto } from "@/components/HausFoto";
+import { KartenLink } from "@/components/KartenLink";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -938,7 +940,12 @@ export default function ZvgFeed() {
                       {z.neu ? <span className="ml-1 rounded bg-violet-100 px-1 text-[9px] font-semibold text-violet-700">NEU</span> : null}
                     </div>
                   </td>
-                  <td className="max-w-[220px] px-3 py-2"><div className="truncate" title={z.address ?? ""}>{z.address ?? z.city ?? "—"}</div></td>
+                  <td className="max-w-[240px] px-3 py-2">
+                    <div className="flex min-w-0 items-baseline gap-1.5">
+                      <span className="truncate" title={z.address ?? ""}>{z.address ?? z.city ?? "—"}</span>
+                      <KartenLink adresse={z.address} />
+                    </div>
+                  </td>
                   <td className="px-3 py-2" title={LAND_NAME[z.land]}>{LAND_KURZ[z.land] ?? z.land}</td>
                   <td className="whitespace-nowrap px-3 py-2">{z.court}{z.caseNumber ? <div className="text-[10px] text-zinc-400">{z.caseNumber}</div> : null}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-zinc-900">{z.marketValue ? eur(z.marketValue) : "—"}</td>
@@ -961,10 +968,14 @@ export default function ZvgFeed() {
         <div className={`mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${laedt ? "opacity-60" : ""}`}>
           {items.map((z) => (
             <article key={z.id} className="flex flex-col rounded-xl border border-zinc-200 p-4">
+              <HausFoto listingId={z.id} hoehe="h-32" className="-mx-1 -mt-1 mb-3" />
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-zinc-900" title={z.objectType}>{z.objectType}</div>
-                  <div className="truncate text-xs text-zinc-500" title={z.address ?? ""}>{z.address ?? `Amtsgericht ${z.court}`}</div>
+                  <div className="flex min-w-0 items-baseline gap-1.5 text-xs text-zinc-500">
+                    <span className="truncate" title={z.address ?? ""}>{z.address ?? `Amtsgericht ${z.court}`}</span>
+                    <KartenLink adresse={z.address} />
+                  </div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {z.auctionDate ? (

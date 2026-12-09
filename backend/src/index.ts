@@ -39,6 +39,7 @@ import {
 } from "./lib/zvg.js";
 import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
 import { plzBekannt } from "./lib/geo.js";
+import { strassenbild, strassenbildAktiv } from "./lib/strassenbild.js";
 import type { AssetType } from "@prisma/client";
 import { verifyToken } from "@clerk/backend";
 import {
@@ -1155,6 +1156,26 @@ app.get("/zvg", async (req, res) => {
     abrufVersuchAm: ich?.isAdmin && abruf.versuchAm ? abruf.versuchAm.toISOString() : null,
     adminLaender
   });
+});
+
+// GET /zvg/:id/foto – Strassenansicht des Objekts (Google Street View), 204 wenn keins vorhanden.
+app.get("/zvg/:id/foto", async (req, res) => {
+  if (!strassenbildAktiv()) return res.status(204).end();
+  const z = await prisma.zvgListing.findUnique({ where: { id: req.params.id }, select: { address: true } });
+  // Nur echte Adressen (Strasse + PLZ), sonst zeigt Google irgendeinen Ortsmittelpunkt
+  if (!z?.address || !/\d{5}/.test(z.address) || !/[A-Za-zÄÖÜäöüß]{3,}.*\d/.test(z.address.split(/\d{5}/)[0] ?? "")) {
+    return res.status(204).end();
+  }
+  try {
+    const buf = await strassenbild(z.address);
+    if (!buf) return res.status(204).end();
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "private, max-age=604800");
+    return res.send(buf);
+  } catch (e) {
+    console.error("[foto]", e instanceof Error ? e.message : e);
+    return res.status(204).end();
+  }
 });
 
 // POST /zvg/:id/uebernehmen – Termin in die eigenen Deals holen (Property + AuctionInfo).

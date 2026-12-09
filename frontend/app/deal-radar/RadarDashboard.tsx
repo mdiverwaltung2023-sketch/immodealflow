@@ -2,6 +2,8 @@
 
 // Deal-Radar: oeffnet direkt mit den Top-Kandidaten. Vorlieben und neue Suche nur als Knopf.
 
+import { HausFoto } from "@/components/HausFoto";
+import { KartenLink } from "@/components/KartenLink";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
@@ -49,6 +51,7 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
   const ki = k.ki;
   return (
     <article className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:shadow-md">
+      <HausFoto listingId={k.id} className="-mx-1 -mt-1 mb-3" />
       <div className="flex items-start gap-3">
         <div className="relative shrink-0">
           <ScoreRing wert={k.score} />
@@ -56,7 +59,10 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-zinc-900" title={k.objectType}>{k.objectType}</div>
-          <div className="truncate text-xs text-zinc-500" title={k.address ?? ""}>{k.address ?? k.city ?? `Amtsgericht ${k.court}`}</div>
+          <div className="flex min-w-0 items-baseline gap-1.5 text-xs text-zinc-500">
+            <span className="truncate" title={k.address ?? ""}>{k.address ?? k.city ?? `Amtsgericht ${k.court}`}</span>
+            <KartenLink adresse={k.address ?? (k.plz && k.city ? `${k.plz} ${k.city}` : null)} />
+          </div>
           <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
             {k.entfernungKm != null ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600">{k.entfernungKm} km</span> : null}
             <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600" title={LAND_NAME[k.land]}>{LAND_KURZ[k.land] ?? k.land}</span>

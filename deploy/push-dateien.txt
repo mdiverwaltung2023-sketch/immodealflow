@@ -1,6 +1,10 @@
 # Eine Datei pro Zeile, Pfad relativ zum Projektordner
 backend/src/index.ts
 backend/src/lib/radar.ts
+backend/src/lib/strassenbild.ts
 backend/prisma/schema.prisma
 backend/prisma/migrations/20261209140000_deal_radar_gebiet
 frontend/app/deal-radar
+frontend/app/auctions/ZvgFeed.tsx
+frontend/components/KartenLink.tsx
+frontend/components/HausFoto.tsx

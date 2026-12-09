@@ -4,6 +4,8 @@
 // Startwerte = KI-Schaetzung (Miete, Verkaufspreis, Sanierung) + Bekanntmachung; jeder Regler rechnet sofort neu.
 // Die Reglerstellung wird je Nutzer und Termin gemerkt.
 
+import { HausFoto } from "@/components/HausFoto";
+import { KartenLink } from "@/components/KartenLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -233,7 +235,10 @@ export default function Studio({ id }: { id: string }) {
             {ki ? <ScoreRing wert={Math.round(ki.eignung)} groesse={56} /> : null}
             <div className="min-w-0">
               <h1 className="text-xl font-semibold text-zinc-900">{l.objectType}</h1>
-              <div className="text-sm text-zinc-500">{l.address ?? l.city ?? ""}</div>
+              <div className="flex flex-wrap items-baseline gap-2 text-sm text-zinc-500">
+                <span>{l.address ?? l.city ?? ""}</span>
+                <KartenLink adresse={l.address ?? (l.plz && l.city ? `${l.plz} ${l.city}` : null)} className="text-xs" />
+              </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
                 <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700" title={LAND_NAME[l.land]}>{LAND_KURZ[l.land] ?? l.land}</span>
                 {daten.entfernungKm != null ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">{daten.entfernungKm} km von Ihnen</span> : null}
@@ -254,6 +259,8 @@ export default function Studio({ id }: { id: string }) {
           </div>
         </div>
       </div>
+
+      <HausFoto listingId={l.id} hoehe="h-56 sm:h-72" />
 
       {/* KI-Einschaetzung */}
       {ki ? (
