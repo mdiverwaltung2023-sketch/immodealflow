@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
-import { ARTEN, type RadarAntwort, type Strategie } from "./typen";
+import { ARTEN, LAND_NAME, type Gebiet, type RadarAntwort, type Strategie } from "./typen";
 
 function zahl(s: string): number | null {
   const n = Number(s.replace(/\./g, "").replace(/\s|€/g, "").replace(",", "."));
@@ -21,6 +21,8 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
 }) {
   const apiFetch = useApiFetch();
   const w = vorlieben.wirksam;
+  const [gebiet, setGebiet] = useState<Gebiet>(w.gebiet ?? "UMKREIS");
+  const [laender, setLaender] = useState<string[]>(w.laender ?? []);
   const [plz, setPlz] = useState(w.homePlz ?? "");
   const [radius, setRadius] = useState(w.radiusKm ?? 50);
   const [regionen, setRegionen] = useState(w.regionen.join(", "));
@@ -41,13 +43,14 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
     setFehler(null);
     if (plz && !/^\d{5}$/.test(plz.trim())) { setFehler("Bitte eine fünfstellige PLZ angeben."); return; }
     const regs = regionen.split(/[,;]+/).map((x) => x.trim()).filter(Boolean);
-    if (!plz.trim() && regs.length === 0) { setFehler("Bitte einen Standort (PLZ) oder mindestens eine Region angeben."); return; }
+    if (gebiet === "UMKREIS" && !plz.trim() && regs.length === 0) { setFehler("Bitte einen Standort (PLZ) oder mindestens eine Region angeben."); return; }
+    if (gebiet === "LAENDER" && laender.length === 0 && regs.length === 0) { setFehler("Bitte mindestens ein Bundesland wählen."); return; }
     setSpeichert(true);
     try {
       const res = await apiFetch("/radar/vorlieben", {
         method: "PUT",
         body: JSON.stringify({
-          homePlz: plz.trim() || null, radiusKm: radius, regionen: regs,
+          gebiet, laender, homePlz: plz.trim() || null, radiusKm: radius, regionen: regs,
           minPreis: zahl(min), maxPreis: zahl(max), arten, strategie,
           sanierungsbudget: zahl(sanierung), eigenkapital: zahl(ek), steuerModus: steuer, ohneTeilung
         })
@@ -73,13 +76,43 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
 
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Wo?</div>
-        <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
-          <label className="block text-xs text-zinc-500">Standort (PLZ)
-            <input value={plz} onChange={(e) => setPlz(e.target.value)} inputMode="numeric" maxLength={5} placeholder="z. B. 47800" className={`${feld} mt-1`} />
+        <div className="mb-3 grid grid-cols-3 gap-2">
+          {([["UMKREIS", "Umkreis", "um einen Ort"], ["LAENDER", "Bundesländer", "ein oder mehrere"], ["BUNDESWEIT", "Bundesweit", "ganz Deutschland"]] as [Gebiet, string, string][]).map(([k, t, u]) => (
+            <button key={k} type="button" onClick={() => setGebiet(k)}
+              className={`rounded-xl border p-2 text-left ${gebiet === k ? "border-indigo-400 bg-indigo-50" : "border-zinc-200 hover:border-zinc-300"}`}>
+              <div className="text-sm font-semibold text-zinc-900">{t}</div>
+              <div className="text-[11px] text-zinc-500">{u}</div>
+            </button>
+          ))}
+        </div>
+        {gebiet === "LAENDER" ? (
+          <div className="mb-3">
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(LAND_NAME).sort((a, b) => a[1].localeCompare(b[1], "de")).map(([id, name]) => {
+                const an = laender.includes(id);
+                return (
+                  <button key={id} type="button" onClick={() => setLaender(an ? laender.filter((x) => x !== id) : [...laender, id])}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${an ? "bg-indigo-600 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"}`}>
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-1.5 flex gap-3 text-[11px]">
+              <button type="button" onClick={() => setLaender(Object.keys(LAND_NAME))} className="text-indigo-600 hover:underline">alle</button>
+              <button type="button" onClick={() => setLaender([])} className="text-zinc-500 hover:underline">keine</button>
+            </div>
+          </div>
+        ) : null}
+        <div className={`grid gap-3 ${gebiet === "UMKREIS" ? "sm:grid-cols-[140px_1fr]" : ""}`}>
+          <label className="block text-xs text-zinc-500">{gebiet === "UMKREIS" ? "Standort (PLZ)" : "Wohnort (PLZ, optional – Nähe zählt als Plus)"}
+            <input value={plz} onChange={(e) => setPlz(e.target.value)} inputMode="numeric" maxLength={5} placeholder="z. B. 47800" className={`${feld} mt-1 ${gebiet === "UMKREIS" ? "" : "sm:max-w-[160px]"}`} />
           </label>
-          <label className="block text-xs text-zinc-500">Umkreis: <b className="text-zinc-900">{radius} km</b>
-            <input type="range" min={10} max={300} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="mt-3 w-full accent-indigo-600" />
-          </label>
+          {gebiet === "UMKREIS" ? (
+            <label className="block text-xs text-zinc-500">Umkreis: <b className="text-zinc-900">{radius} km</b>
+              <input type="range" min={10} max={300} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="mt-3 w-full accent-indigo-600" />
+            </label>
+          ) : null}
         </div>
         <label className="mt-3 block text-xs text-zinc-500">Zusätzliche Regionen (optional, kommagetrennt: Städte, PLZ-Anfänge, „NRW", Bundesländer)
           <input value={regionen} onChange={(e) => setRegionen(e.target.value)} placeholder="z. B. Leipzig, 40, Wuppertal" className={`${feld} mt-1`} />

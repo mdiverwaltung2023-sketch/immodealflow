@@ -505,6 +505,8 @@ model InvestorProfile {
   renovationBudget Int?     // EUR, max. Sanierung je Objekt
   taxMode          String?  // "PRIVAT" | "GMBH"
   excludePartition Boolean  @default(false) // Teilungsversteigerungen ausblenden
+  searchScope      String?  // "UMKREIS" | "LAENDER" | "BUNDESWEIT" (Marco 09.12.2026)
+  searchStates     String[] @default([]) // Laenderkuerzel des Portals (nw, by, ...) bei searchScope LAENDER
 
   visibility ProfileVisibility @default(PRIVATE)
 }

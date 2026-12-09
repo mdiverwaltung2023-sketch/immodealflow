@@ -1,7 +1,10 @@
 // Antworten der Deal-Radar-Endpunkte (Backend: lib/radar.ts)
 
 export type Strategie = "FLIP" | "HOLD" | "BEIDES";
+export type Gebiet = "UMKREIS" | "LAENDER" | "BUNDESWEIT";
 export type Vorlieben = {
+  gebiet: Gebiet;
+  laender: string[];
   homePlz: string | null;
   radiusKm: number | null;
   regionen: string[];

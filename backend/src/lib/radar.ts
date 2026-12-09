@@ -17,7 +17,10 @@ import { radarKiBewertung, type RadarKiKandidat } from "./claude.js";
 import { flip, hold, standardEingaben, type SteuerModus } from "./szenario.js";
 
 export type Strategie = "FLIP" | "HOLD" | "BEIDES";
+export type Gebiet = "UMKREIS" | "LAENDER" | "BUNDESWEIT";
 export type Vorlieben = {
+  gebiet: Gebiet;              // Umkreis um homePlz, bestimmte Bundeslaender oder ganz Deutschland
+  laender: string[];           // Portal-Kuerzel (nw, by, ...) bei gebiet LAENDER
   homePlz: string | null;
   radiusKm: number | null;
   regionen: string[];
@@ -47,6 +50,8 @@ function ausProfil(p: Profil): Partial<Vorlieben> {
   if (!p) return {};
   const arten = [...new Set((p.preferredAssetTypes ?? []).map((a) => ASSET_ZU_GRUPPE[a]).filter(Boolean))];
   return {
+    gebiet: p.searchScope === "LAENDER" || p.searchScope === "BUNDESWEIT" || p.searchScope === "UMKREIS" ? p.searchScope : undefined,
+    laender: (p.searchStates ?? []).filter((l) => LAENDER[l]),
     homePlz: p.homePlz ?? null,
     radiusKm: p.radiusKm ?? null,
     regionen: p.preferredRegions ?? [],
@@ -116,6 +121,8 @@ export async function radarVorlieben(userId: string) {
     return vLeer ? standard : (v as Vorlieben[K]);
   };
   const wirksam: Vorlieben = {
+    gebiet: nimm("gebiet", "UMKREIS"),
+    laender: nimm("laender", []),
     homePlz: nimm("homePlz", null),
     radiusKm: nimm("radiusKm", 50),
     regionen: nimm("regionen", []),
@@ -128,7 +135,8 @@ export async function radarVorlieben(userId: string) {
     steuerModus: nimm("steuerModus", "PRIVAT"),
     ohneTeilung: gespeichert.ohneTeilung ?? false
   };
-  const vollstaendig = !!(wirksam.homePlz || wirksam.regionen.length);
+  const vollstaendig = wirksam.gebiet === "BUNDESWEIT"
+    || (wirksam.gebiet === "LAENDER" ? wirksam.laender.length > 0 || wirksam.regionen.length > 0 : !!(wirksam.homePlz || wirksam.regionen.length));
   return { gespeichert, vorschlag, grundlage, wirksam, vollstaendig };
 }
 
@@ -158,19 +166,25 @@ export function vorauswahl(alle: KatalogEintrag[], v: Vorlieben): { treffer: Tre
     // Objektart: ohne Angabe nur Objekte mit Wohn-/Nutzflaeche
     const gruppen = e.gruppen as string[];
     if (v.arten.length ? !gruppen.some((g) => v.arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) continue;
-    // Ort: Umkreis ODER eine der Regionen
+    // Ort: je nach Gebiet Umkreis, Bundeslaender oder ganz Deutschland; zusaetzliche Regionen gelten immer mit
     let km: number | null = null;
     const p = plzPunkt(e.plz);
     if (heim && p) km = entfernungKm(heim, p);
-    const imUmkreis = km != null && km <= radius;
-    if (!imUmkreis && !regionPasst(e, v.regionen)) continue;
+    const ortOk = v.gebiet === "BUNDESWEIT"
+      ? true
+      : v.gebiet === "LAENDER"
+        ? v.laender.includes(e.land)
+        : km != null && km <= radius;
+    if (!ortOk && !regionPasst(e, v.regionen)) continue;
     // Preis: erwarteter Zuschlag mit etwas Toleranz
     const zuschlag = e.marketValue * ZUSCHLAG_ANTEIL;
     if (v.minPreis != null && zuschlag < v.minPreis * 0.8) continue;
     if (v.maxPreis != null && zuschlag > v.maxPreis * 1.15) continue;
 
     // Vorab-Punkte 0..1
-    const sEntf = km != null ? Math.max(0, 1 - km / Math.max(radius, 1)) : 0.5;
+    // Naehe zaehlt auch ausserhalb des Umkreis-Modus, wenn ein Standort bekannt ist (Massstab dann 500 km)
+    const massstab = v.gebiet === "UMKREIS" ? Math.max(radius, 1) : 500;
+    const sEntf = km != null ? Math.max(0, 1 - km / massstab) : 0.5;
     let sPreis = 0.6;
     if (v.minPreis != null || v.maxPreis != null) {
       const lo = v.minPreis ?? 0, hi = v.maxPreis ?? lo * 3 + 100_000;
@@ -216,7 +230,9 @@ async function mitZeitlimit<T>(p: Promise<T>, ms: number): Promise<T | null> {
 
 export function vorliebenText(v: Vorlieben): string {
   const z: string[] = [];
-  if (v.homePlz) z.push(`Standort: PLZ ${v.homePlz}, Umkreis ${v.radiusKm ?? 50} km`);
+  if (v.gebiet === "BUNDESWEIT") z.push(`Gebiet: ganz Deutschland${v.homePlz ? ` (Wohnort PLZ ${v.homePlz}, Naehe ist ein Plus)` : ""}`);
+  else if (v.gebiet === "LAENDER") z.push(`Gebiet: ${v.laender.map((l) => LAENDER[l]?.name ?? l).join(", ")}${v.homePlz ? ` (Wohnort PLZ ${v.homePlz}, Naehe ist ein Plus)` : ""}`);
+  else if (v.homePlz) z.push(`Standort: PLZ ${v.homePlz}, Umkreis ${v.radiusKm ?? 50} km`);
   if (v.regionen.length) z.push(`Regionen: ${v.regionen.join(", ")}`);
   if (v.minPreis != null || v.maxPreis != null) z.push(`Kaufpreis (erwarteter Zuschlag): ${v.minPreis ?? 0} bis ${v.maxPreis ?? "offen"} EUR`);
   z.push(`Objektarten: ${v.arten.length ? v.arten.join(", ") : "offen"}`);

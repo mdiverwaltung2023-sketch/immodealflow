@@ -1310,7 +1310,7 @@ app.post("/radar/lauf", async (req, res) => {
   const r = await radarStarten(req.userId!);
   if (!r.gestartet) {
     return res.status(r.grund === "vorlieben" ? 400 : 409).json({
-      error: r.grund === "vorlieben" ? "Bitte zuerst Standort (PLZ) oder Regionen angeben." : "Die Suche läuft bereits."
+      error: r.grund === "vorlieben" ? "Bitte zuerst das Gebiet angeben: Standort (PLZ), Bundesländer oder bundesweit." : "Die Suche läuft bereits."
     });
   }
   return res.status(202).json({ gestartet: true });
@@ -1319,6 +1319,8 @@ app.post("/radar/lauf", async (req, res) => {
 // PUT /radar/vorlieben – Vorlieben ins Investor-Profil schreiben
 app.put("/radar/vorlieben", async (req, res) => {
   const b = z.object({
+    gebiet: z.enum(["UMKREIS", "LAENDER", "BUNDESWEIT"]).optional(),
+    laender: z.array(z.string().regex(/^[a-z]{2}$/)).max(16).optional(),
     homePlz: z.string().regex(/^\d{5}$/).nullable().optional(),
     radiusKm: z.number().int().min(5).max(800).nullable().optional(),
     regionen: z.array(z.string().min(1).max(80)).max(40).optional(),
@@ -1335,6 +1337,8 @@ app.put("/radar/vorlieben", async (req, res) => {
   const v = b.data;
   if (v.homePlz && !plzBekannt(v.homePlz)) return res.status(400).json({ error: `Die PLZ ${v.homePlz} ist unbekannt.` });
   const daten = {
+    ...(v.gebiet !== undefined ? { searchScope: v.gebiet } : {}),
+    ...(v.laender !== undefined ? { searchStates: v.laender.filter((l) => LAENDER[l]) } : {}),
     ...(v.homePlz !== undefined ? { homePlz: v.homePlz } : {}),
     ...(v.radiusKm !== undefined ? { radiusKm: v.radiusKm } : {}),
     ...(v.regionen !== undefined ? { preferredRegions: v.regionen } : {}),

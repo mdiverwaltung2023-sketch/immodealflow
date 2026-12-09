@@ -157,7 +157,9 @@ export default function RadarDashboard() {
   const laeuft = daten.status === "laeuft";
 
   const vorliebenChips = [
-    v.homePlz ? `${v.radiusKm ?? 50} km um ${v.homePlz}` : null,
+    v.gebiet === "BUNDESWEIT" ? "Bundesweit"
+      : v.gebiet === "LAENDER" ? (v.laender.length > 3 ? `${v.laender.length} Bundesländer` : v.laender.map((l) => LAND_NAME[l] ?? l).join(", ") || null)
+        : v.homePlz ? `${v.radiusKm ?? 50} km um ${v.homePlz}` : null,
     v.regionen.length ? v.regionen.join(", ") : null,
     v.minPreis != null || v.maxPreis != null ? `${v.minPreis != null ? eurKurz(v.minPreis) : "0"} – ${v.maxPreis != null ? eurKurz(v.maxPreis) : "offen"}` : null,
     v.arten.length ? v.arten.map((a) => ARTEN.find((x) => x.id === a)?.label ?? a).join(", ") : "alle Wohnobjekte",
@@ -285,7 +287,7 @@ export default function RadarDashboard() {
                           <td className="px-3 py-2 font-semibold tabular-nums">{k.score}</td>
                           <td className="max-w-[200px] truncate px-3 py-2" title={k.objectType}>{k.objectType}</td>
                           <td className="max-w-[200px] truncate px-3 py-2">{k.city ?? k.court}</td>
-                          <td className="px-3 py-2 tabular-nums">{k.entfernungKm ?? "–"}</td>
+                          <td className="px-3 py-2 tabular-nums">{k.entfernungKm ?? LAND_KURZ[k.land] ?? "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.marketValue ? eur(k.marketValue) : "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? eurKurz(k.kennzahlen.flipGewinn) : "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? pct(k.kennzahlen.holdBrutto) : "–"}</td>
