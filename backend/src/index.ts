@@ -37,7 +37,7 @@ import { requireAuth } from "./lib/auth.js";
 import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
-import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
+import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
 import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt, zugangLoeschen, zugangSpeichern } from "./lib/markt.js";
 import { plzBekannt } from "./lib/geo.js";
 import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
@@ -1211,10 +1211,15 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
   if (!z) return res.status(404).json({ error: "Termin nicht gefunden" });
 
   const schonDa = await prisma.property.findFirst({
-    where: { ownerId: req.userId!, auction: { is: { sourceUrl: z.detailUrl } } },
-    select: { id: true }
+    where: { ownerId: req.userId!, OR: [{ radarQuelleId: z.id }, { auction: { is: { sourceUrl: z.detailUrl } } }] },
+    select: { id: true, radarQuelleId: true }
   });
-  if (schonDa) return res.json({ propertyId: schonDa.id, neu: false });
+  if (schonDa) {
+    if (!schonDa.radarQuelleId) await prisma.property.update({ where: { id: schonDa.id }, data: { radarQuelleId: z.id } });
+    return res.json({ propertyId: schonDa.id, neu: false });
+  }
+  // Alles, was das Deal-Radar zu diesem Termin schon weiss (KI-Schaetzung, Kennzahlen), mit uebernehmen
+  const anr = await radarAnreicherung(req.userId!, z.id);
 
   const hauptArt = z.objectType.split(",")[0].trim();
   // Bekanntmachung mitlesen (Wohnflaeche, Art der Versteigerung). Scheitert das, geht es ohne weiter.
@@ -1240,12 +1245,16 @@ app.post("/zvg/:id/uebernehmen", async (req, res) => {
       title: `${hauptArt}${z.city ? ` in ${z.city}` : ""}`.slice(0, 190),
       // Platzhalter bis zur eigenen Kalkulation: 70 % des Verkehrswerts. Miete und Flaeche
       // stehen nicht in der Terminliste – die traegt der Nutzer nach, dann rechnet das Bietlimit.
-      price: z.marketValue ? Math.round(z.marketValue * 0.7) : 50_000,
-      rent: 0,
+      price: anr.kz?.gebot ? Math.round(anr.kz.gebot) : z.marketValue ? Math.round(z.marketValue * 0.7) : 50_000,
+      rent: anr.ki ? Math.round(anr.ki.miete_qm * (detail?.wohnflaeche ?? anr.ki.wohnflaeche_qm)) : 0,
       location: z.address || z.court,
-      size: detail?.wohnflaeche ?? 50,
+      size: detail?.wohnflaeche ?? (anr.ki?.wohnflaeche_qm ? Math.round(anr.ki.wohnflaeche_qm) : 50),
+      assetType: /mehrfamilien|wohn- und gesch/i.test(z.objectType) ? "MFH" : /wohnung/i.test(z.objectType) ? "APARTMENT" : /haus/i.test(z.objectType) ? "SINGLE_FAMILY" : /gewerbe|büro|laden/i.test(z.objectType) ? "COMMERCIAL" : /grundst/i.test(z.objectType) ? "LAND" : null,
+      condition: anr.condition,
       dealType: "AUCTION",
       ownerId: req.userId!,
+      radarQuelleId: z.id,
+      notes: anr.ki || anr.kz ? { create: { body: anr.notiz } } : undefined,
       auction: {
         create: {
           auctionType: "ZVG",
@@ -1353,6 +1362,8 @@ app.get("/radar", async (req, res) => {
     ergebnis: r?.ergebnis ?? null,
     aktualisiert: r?.updatedAt?.toISOString() ?? null,
     vorlieben: vl,
+    // Bereits beobachtete Kandidaten (Radar-Objekt-ID -> Deal-ID) fuer den Knopf "Beobachten"
+    beobachtet: await radarBeobachtet(userId, (((r?.ergebnis as { kandidaten?: { id: string }[] } | null)?.kandidaten) ?? []).map((k) => k.id)),
     // Stand je Quelle fuer die Reiter (Marktquellen nur fuer das Konto mit den gespeicherten Suchen)
     quellen: {
       ZVG: { aktiv: zvgKatalog, stand: zvgStand._max.lastSeenAt?.toISOString() ?? null },
@@ -1446,23 +1457,42 @@ app.post("/radar/markt/:id/uebernehmen", async (req, res) => {
   if (!(await marktErlaubt(userId))) return res.status(403).json({ error: "Kein Zugriff" });
   const m = await prisma.marktAngebot.findUnique({ where: { id: req.params.id } });
   if (!m || m.userId !== userId) return res.status(404).json({ error: "Angebot nicht gefunden" });
-  const s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: m.id } } });
-  const ki = (s?.ki ?? null) as { wohnflaeche_qm?: number; miete_qm?: number } | null;
+  const schonDa = await prisma.property.findFirst({ where: { ownerId: userId, radarQuelleId: m.id }, select: { id: true } });
+  if (schonDa) return res.json({ propertyId: schonDa.id, neu: false });
+  const anr = await radarAnreicherung(userId, m.id);
+  const ki = anr.ki;
+  const d = (m.daten ?? {}) as { gruppen?: string[]; baujahr?: number | null; einheiten?: number | null; energieklasse?: string | null;
+    zimmer?: number | null; marktpreisQm?: number | null; marktmieteQm?: number | null; ist_miete?: number | null; privat?: boolean | null; portale?: string[] };
   const flaeche = m.wohnflaeche ?? (ki?.wohnflaeche_qm ? Math.round(ki.wohnflaeche_qm) : 80);
+  const gruppe = d.gruppen?.[0];
+  const ek = (d.energieklasse ?? "").toUpperCase().replace("+", "_PLUS");
+  const fakten = [
+    `Quelle: ${m.quelle === "IMMOSCOUT24" ? "ImmoScout24/Immowelt" : "Kleinanzeigen"}${d.privat ? " (privat)" : ""} über immoMetrica – ${m.url}`,
+    [d.zimmer ? `${d.zimmer} Zimmer` : null, d.baujahr ? `Baujahr ${d.baujahr}` : null, d.energieklasse ? `Energieklasse ${d.energieklasse}` : null].filter(Boolean).join(", "),
+    d.marktpreisQm ? `Marktpreis Umgebung (immoMetrica): ${Math.round(d.marktpreisQm)} €/m²${m.preis && flaeche ? `, Angebot ${Math.round(m.preis / flaeche)} €/m²` : ""}` : null,
+    d.marktmieteQm ? `Marktmiete Umgebung (immoMetrica): ${d.marktmieteQm.toFixed(2)} €/m²` : null,
+    d.ist_miete ? `Ist-Kaltmiete laut Anzeige: ${Math.round(d.ist_miete)} €` : null
+  ].filter(Boolean).join("\n");
   const property = await prisma.property.create({
     data: {
       title: m.titel.slice(0, 190),
       price: m.preis ?? 0,
-      rent: ki?.miete_qm ? Math.round(ki.miete_qm * flaeche) : 0,
+      rent: d.ist_miete ? Math.round(d.ist_miete) : ki?.miete_qm ? Math.round(ki.miete_qm * flaeche) : d.marktmieteQm ? Math.round(d.marktmieteQm * flaeche) : 0,
       location: m.ort ?? m.stadt ?? "",
       size: flaeche,
+      assetType: gruppe === "wohnung" ? "APARTMENT" : gruppe === "mfh" ? "MFH" : gruppe === "haus" ? "SINGLE_FAMILY" : null,
+      yearBuilt: d.baujahr ?? null,
+      units: d.einheiten ?? null,
+      energyClass: ["A_PLUS", "A", "B", "C", "D", "E", "F", "G", "H"].includes(ek) ? (ek as "A") : null,
+      condition: anr.condition,
       dealType: "FREE_SALE",
       ownerId: userId,
-      notes: { create: { body: `Quelle: ${m.quelle === "IMMOSCOUT24" ? "ImmoScout24/Immowelt" : "Kleinanzeigen"} (über immoMetrica) – ${m.url}${ki?.miete_qm ? `\nKaltmiete geschätzt (KI): ${ki.miete_qm} €/m²` : ""}` } }
+      radarQuelleId: m.id,
+      notes: { create: [{ body: fakten }, ...(anr.ki || anr.kz ? [{ body: anr.notiz }] : [])] }
     },
     select: { id: true }
   });
-  return res.status(201).json({ propertyId: property.id });
+  return res.status(201).json({ propertyId: property.id, neu: true });
 });
 
 // GET /radar/szenario/:listingId – Daten fuer das Szenario-Studio (holt Bekanntmachung/KI-Schaetzung bei Bedarf)

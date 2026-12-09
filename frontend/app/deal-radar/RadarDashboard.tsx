@@ -60,7 +60,30 @@ function Kennzahl({ titel, farbe, haupt, neben, gut }: { titel: string; farbe: s
   );
 }
 
-function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: number; onBekanntmachung: () => void }) {
+function BeobachtenKnopf({ k, dealId, onBeobachten }: { k: Kandidat; dealId: string | null; onBeobachten: () => Promise<void> }) {
+  const [holt, setHolt] = useState(false);
+  const zvg = quelleVon(k) === "ZVG";
+  if (dealId) {
+    return (
+      <Link href={`/property/${dealId}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+        title={zvg ? "Beobachtet – der Versteigerungstermin steht im Kalender" : "Beobachtet – zum Deal"}>
+        ★ Beobachtet{zvg && k.auctionDate ? " · im Kalender" : ""}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" disabled={holt}
+      onClick={async () => { setHolt(true); try { await onBeobachten(); } finally { setHolt(false); } }}
+      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-700 ring-1 ring-zinc-200 hover:bg-amber-50 hover:text-amber-800 hover:ring-amber-200 disabled:opacity-60"
+      title={zvg ? "Als Deal beobachten – mit allen Daten; der Versteigerungstermin erscheint im Kalender" : "Als Deal beobachten – mit allen Daten"}>
+      {holt ? "…" : "☆ Beobachten"}
+    </button>
+  );
+}
+
+function KandidatKarte({ k, rang, onBekanntmachung, dealId, onBeobachten }: {
+  k: Kandidat; rang: number; onBekanntmachung: () => void; dealId: string | null; onBeobachten: () => Promise<void>;
+}) {
   const kz = k.kennzahlen;
   const ki = k.ki;
   const q = quelleVon(k);
@@ -122,10 +145,13 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
         <Link href={`/deal-radar/${k.id}`} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
           Szenarien analysieren
         </Link>
+        <BeobachtenKnopf k={k} dealId={dealId} onBeobachten={onBeobachten} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         {zvg ? (
-          <button type="button" onClick={onBekanntmachung} className="text-xs text-indigo-600 hover:underline">Bekanntmachung</button>
+          <button type="button" onClick={onBekanntmachung} className="text-indigo-600 hover:underline">Bekanntmachung</button>
         ) : k.url ? (
-          <a href={k.url} target="_blank" rel="noopener noreferrer" className="text-xs hover:underline" style={{ color: farbe }}>Anzeige öffnen ↗</a>
+          <a href={k.url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: farbe }}>Anzeige öffnen ↗</a>
         ) : null}
         {zvg && k.auctionDate ? <span className="ml-auto text-[10px] text-zinc-400">{terminText(k.auctionDate)}</span> : null}
       </div>
@@ -144,6 +170,18 @@ export default function RadarDashboard() {
   const [reiter, setReiter] = useState<"ALLE" | QuelleId>("ALLE");
   const [holtMarkt, setHoltMarkt] = useState(false);
   const [marktInfo, setMarktInfo] = useState<string | null>(null);
+  const [beobachtetLokal, setBeobachtetLokal] = useState<Record<string, string>>({});
+  const [hinweis, setHinweis] = useState<string | null>(null);
+
+  async function beobachten(k: Kandidat) {
+    const zvg = quelleVon(k) === "ZVG";
+    const res = await apiFetch(zvg ? `/zvg/${k.id}/uebernehmen` : `/radar/markt/${k.id}/uebernehmen`, { method: "POST" });
+    const j = (await res.json().catch(() => ({}))) as { propertyId?: string; error?: string };
+    if (!res.ok || !j.propertyId) { setHinweis(j.error ?? "Beobachten hat nicht geklappt"); return; }
+    setBeobachtetLokal((m) => ({ ...m, [k.id]: j.propertyId! }));
+    setHinweis(zvg && k.auctionDate ? "Beobachtet – mit allen Daten unter „Objekt beobachten“, der Versteigerungstermin steht im Kalender." : "Beobachtet – mit allen Daten unter „Objekt beobachten“.");
+    setTimeout(() => setHinweis(null), 5000);
+  }
 
   async function marktHolen() {
     setHoltMarkt(true);
@@ -242,6 +280,7 @@ export default function RadarDashboard() {
   return (
     <div className="space-y-6">
       <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
+      {hinweis ? <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-zinc-900 px-5 py-3 text-sm text-white shadow-2xl">{hinweis}</div> : null}
 
       {/* Kopf */}
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -403,7 +442,10 @@ export default function RadarDashboard() {
                 <div className="text-xs text-zinc-400">Stand {new Date(erg.stand).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</div>
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {top.map((k, i) => <KandidatKarte key={k.id} k={k} rang={i + 1} onBekanntmachung={() => setOffen(k)} />)}
+                {top.map((k, i) => (
+                  <KandidatKarte key={k.id} k={k} rang={i + 1} onBekanntmachung={() => setOffen(k)}
+                    dealId={beobachtetLokal[k.id] ?? daten.beobachtet?.[k.id] ?? null} onBeobachten={() => beobachten(k)} />
+                ))}
               </div>
             </div>
           )}
@@ -432,7 +474,12 @@ export default function RadarDashboard() {
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? eurKurz(k.kennzahlen.flipGewinn) : "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? pct(k.kennzahlen.holdBrutto) : "–"}</td>
                           <td className="whitespace-nowrap px-3 py-2">{k.auctionDate ? tageBis(k.auctionDate) : k.eingang ? vorTagen(k.eingang) : "–"}</td>
-                          <td className="px-3 py-2"><Link href={`/deal-radar/${k.id}`} className="text-indigo-600 hover:underline">Szenarien</Link></td>
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2">
+                              <Link href={`/deal-radar/${k.id}`} className="text-indigo-600 hover:underline">Szenarien</Link>
+                              <BeobachtenKnopf k={k} dealId={beobachtetLokal[k.id] ?? daten.beobachtet?.[k.id] ?? null} onBeobachten={() => beobachten(k)} />
+                            </div>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

@@ -1,17 +1,8 @@
-# Eine Datei pro Zeile, Pfad relativ zum Projektordner
-frontend/components/RechtsSeite.tsx
-frontend/app/impressum
-frontend/app/datenschutz
-frontend/middleware.ts
-frontend/components/ConditionalShell.tsx
-frontend/components/SidebarShell.tsx
-frontend/app/(marketing)/components/MarketingSections.tsx
 backend/prisma/schema.prisma
-backend/prisma/migrations/20261209200000_immometrica
-backend/src/lib/markt.ts
+backend/prisma/migrations/20261209220000_radar_beobachten/migration.sql
 backend/src/lib/radar.ts
 backend/src/index.ts
 frontend/app/deal-radar/typen.ts
 frontend/app/deal-radar/RadarDashboard.tsx
-frontend/app/deal-radar/ImmoMetricaZugang.tsx
-backend/src/lib/kalender.ts
+frontend/app/new/page.tsx
+frontend/app/new/BeobachteteObjekte.tsx

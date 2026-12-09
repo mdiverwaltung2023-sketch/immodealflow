@@ -562,3 +562,58 @@ export async function szenarioDaten(userId: string, objektId: string) {
     eigenkapital: vl.wirksam.eigenkapital
   };
 }
+
+// ── Beobachten (Marco 09.12.2026) ────────────────────────────────────────────
+// Alles, was das Radar zu einem Objekt weiss, fuer die Uebernahme in die eigenen Deals.
+
+const ZUSTAND_ZU_CONDITION = { gut: "MAINTAINED", mittel: "MAINTAINED", schlecht: "NEEDS_RENOVATION" } as const;
+
+function eurText(n: number) {
+  return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Math.round(n));
+}
+
+export async function radarAnreicherung(userId: string, quelleId: string) {
+  const r = await prisma.dealRadar.findUnique({ where: { userId } });
+  const kandidaten = ((r?.ergebnis as { kandidaten?: { id: string; score?: number; ki?: RadarKiKandidat | null; kennzahlen?: Kennzahlen | null }[] } | null)?.kandidaten) ?? [];
+  const k = kandidaten.find((x) => x.id === quelleId) ?? null;
+  const s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: quelleId } } });
+  const ki = (k?.ki ?? (s?.ki as RadarKiKandidat | null) ?? null) as RadarKiKandidat | null;
+  const kz = (k?.kennzahlen ?? null) as Kennzahlen | null;
+  const zeilen: string[] = ["Aus dem Deal-Radar beobachtet" + (k?.score != null ? ` (Passung ${k.score}/100)` : "") + "."];
+  if (ki) {
+    zeilen.push(`KI-Schätzung: Kaltmiete ${ki.miete_qm} €/m², Verkaufspreis saniert ${ki.verkaufspreis_qm_saniert} €/m², Sanierung ${ki.sanierung_qm} €/m², Wohnfläche ${ki.wohnflaeche_qm} m²${ki.wohnflaeche_geschaetzt ? " (geschätzt)" : ""}, Zustand ${ki.zustand}, Lage ${ki.lage}.`);
+    if (ki.strategie && ki.strategie !== "KEINE") zeilen.push(`KI-Empfehlung: ${ki.strategie === "FLIP" ? "Fix & Flip" : ki.strategie === "HOLD" ? "Buy & Hold" : "Fix & Flip oder Buy & Hold"}.`);
+  }
+  if (kz) {
+    zeilen.push(`Kennzahlen: Kaufpreis/Gebot ${eurText(kz.gebot)}, Sanierung ${eurText(kz.sanierung)}; Fix & Flip ${eurText(kz.flipGewinn)} Gewinn (${(kz.flipRenditeJahr * 100).toFixed(0)} % p. a. aufs EK); Buy & Hold ${(kz.holdBrutto * 100).toFixed(1)} % brutto, ${kz.holdCashflowMonat >= 0 ? "+" : ""}${eurText(kz.holdCashflowMonat)}/Monat nach Steuern.`);
+  }
+  if (ki?.risiken?.length) zeilen.push(`Risiken: ${ki.risiken.join("; ")}.`);
+  if (ki?.begruendung) zeilen.push(ki.begruendung);
+  return {
+    ki, kz,
+    notiz: zeilen.join("\n"),
+    condition: ki && ki.zustand !== "unbekannt" ? ZUSTAND_ZU_CONDITION[ki.zustand] : null
+  };
+}
+
+/** Welche Radar-Objekte hat der Nutzer schon beobachtet? radarQuelleId -> Property-ID (plus alte ZVG-Uebernahmen). */
+export async function radarBeobachtet(userId: string, ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  const props = await prisma.property.findMany({ where: { ownerId: userId, radarQuelleId: { in: ids } }, select: { id: true, radarQuelleId: true } });
+  const map: Record<string, string> = Object.fromEntries(props.map((p) => [p.radarQuelleId!, p.id]));
+  const offen = ids.filter((i) => !map[i]);
+  if (offen.length) {
+    const zvg = await prisma.zvgListing.findMany({ where: { id: { in: offen } }, select: { id: true, detailUrl: true } });
+    if (zvg.length) {
+      const alt = await prisma.property.findMany({
+        where: { ownerId: userId, auction: { is: { sourceUrl: { in: zvg.map((z) => z.detailUrl) } } } },
+        select: { id: true, auction: { select: { sourceUrl: true } } }
+      });
+      for (const z of zvg) {
+        const p = alt.find((a) => a.auction?.sourceUrl === z.detailUrl);
+        if (p) map[z.id] = p.id;
+      }
+    }
+  }
+  return map;
+}

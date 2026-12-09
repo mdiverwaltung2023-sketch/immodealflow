@@ -1,15 +1,4 @@
-Deal-Radar ueber immoMetrica + Impressum und Datenschutz
-
-Deal-Radar (Kleinanzeigen, ImmoScout24, Immowelt):
-- Angebote kommen jetzt direkt ueber die immoMetrica-API (IMMOMETRICA_API_TOKEN) statt ueber Eidos-Suchauftragsmails
-- Gelesen werden nur immoMetrica-Suchen mit Namen "Oikos ..."; nach dem ersten Lauf nur neue Angebote (offer_id_gt), Kontingent sichtbar
-- Abruf alle 30 Minuten, strukturierte Daten (Gruppe, Flaeche, Zimmer, Baujahr, Marktpreis/-miete je m2)
-- Jeder Kunde verbindet seinen eigenen immoMetrica-Token (verschluesselt, ImmoMetricaZugang); Angebote, Suchen und Kontingent je Nutzer getrennt
-- Migration 20261209200000_immometrica (MarktAngebot.userId/daten, ImmoMetricaSuche, ImmoMetricaZugang)
-
-Impressum und Datenschutzerklaerung (Anbieter vorerst MD Baukonzept UG):
-- Oeffentliche Seiten /impressum und /datenschutz, Links in den Fusszeilen
-- Datenschutz inkl. Google-Kalender-Anbindung (Limited Use)
+Oikos: Deal-Radar Beobachten-Knopf (Kachel + Tabelle) uebernimmt Objekt mit allen Daten inkl. Kalender; Objekt beobachten als Uebersicht
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01DyCnSMrZYiNUH9NWheDeds

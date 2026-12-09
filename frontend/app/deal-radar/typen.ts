@@ -79,6 +79,7 @@ export type Kandidat = {
 };
 export type RadarAntwort = {
   status: "leer" | "laeuft" | "fertig" | "fehler";
+  beobachtet?: Record<string, string>; // Radar-Objekt-ID -> Deal-ID
   fehler: string | null;
   aktualisiert: string | null;
   ergebnis: {

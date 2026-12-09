@@ -1341,6 +1341,9 @@ model Property {
   ownerId   String?
   owner     User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
 
+  // Deal-Radar (Marco 09.12.2026): aus welchem Radar-Objekt beobachtet (ZvgListing.id bzw. MarktAngebot.id)
+  radarQuelleId String?
+
   analyses           Analysis[]
   offer              Offer?
   notes              Note[]
@@ -1349,6 +1352,7 @@ model Property {
   financingRequests  FinancingRequest[]
 
   @@index([ownerId])
+  @@index([ownerId, radarQuelleId])
 }
 
 model Analysis {
