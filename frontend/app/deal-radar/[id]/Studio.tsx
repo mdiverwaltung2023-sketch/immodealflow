@@ -15,13 +15,15 @@ import { flip, flipSensitivitaet, hold, standardEingaben, ZINS_49_ZVG, WOCHEN_BI
 import {
   CashflowBalken, FARBE, GebotsLeiste, Heatmap, ScoreRing, VergleichsBalken, Vermoegensaufbau, Wasserfall, eur, eurKurz, pct
 } from "../Diagramme";
-import { LAND_KURZ, LAND_NAME, STRATEGIE_TEXT, tageBis, terminText, type DetailAuszug, type KiKandidat } from "../typen";
+import { LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, tageBis, terminText, vorTagen, type DetailAuszug, type KiKandidat, type QuelleId } from "../typen";
 
 type Daten = {
   listing: {
-    id: string; zvgId: string; land: string; court: string; caseNumber: string | null; objectType: string;
+    quelle?: QuelleId; url?: string | null; eingang?: string | null; kontakt?: string | null;
+    id: string; zvgId: string | null; land: string; court: string; caseNumber: string | null; objectType: string;
     address: string | null; plz: string | null; city: string | null; marketValue: number | null; auctionDate: string | null; active: boolean;
   };
+  standard?: Eingaben;          // Startwerte vom Server (Kaufart, Makler, Kaufpreis-Anteil je Quelle)
   entfernungKm: number | null;
   detail: DetailAuszug | null;
   ki: KiKandidat | null;
@@ -135,6 +137,7 @@ export default function Studio({ id }: { id: string }) {
   // Startwerte aus KI + Bekanntmachung
   const standard = useMemo<Eingaben | null>(() => {
     if (!daten) return null;
+    if (daten.standard) return daten.standard;
     const vw = daten.listing.marketValue ?? 0;
     const wf = daten.detail?.wohnflaeche ?? daten.ki?.wohnflaeche_qm ?? 80;
     return standardEingaben({
@@ -170,7 +173,8 @@ export default function Studio({ id }: { id: string }) {
 
   const f = useMemo(() => (e ? flip(e) : null), [e]);
   const h = useMemo(() => (e ? hold(e) : null), [e]);
-  const gebote = useMemo(() => [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], []);
+  const freiKauf = daten?.listing.quelle && daten.listing.quelle !== "ZVG";
+  const gebote = useMemo(() => (freiKauf ? [75, 80, 85, 88, 90, 92, 94, 96, 98, 100, 105] : [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]), [freiKauf]);
   const abweichungen = useMemo(() => [-0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2], []);
   const sens = useMemo(() => (e ? flipSensitivitaet(e, gebote, abweichungen) : []), [e, gebote, abweichungen]);
 
@@ -188,7 +192,10 @@ export default function Studio({ id }: { id: string }) {
   const l = daten.listing;
   const vw = l.marketValue ?? 0;
   const ki = daten.ki;
-  const nk = e.grest + e.gerichtGrundbuch + ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52);
+  const quelle: QuelleId = l.quelle ?? "ZVG";
+  const zvg = quelle === "ZVG";
+  const qMeta = QUELLEN.find((x) => x.id === quelle)!;
+  const nk = e.grest + e.gerichtGrundbuch + (zvg ? ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52) : e.makler || 0);
   const gebotFuer5 = Math.max(0, Math.round((h.jahresmiete / 0.05 - f.a.sanierung) / (1 + nk)));
   const holdVerm = h.vermoegenEnde - h.a.ek;
   const flipEkBasis = f.a.ek + f.haltekosten + f.finanzierung;
@@ -213,7 +220,7 @@ export default function Studio({ id }: { id: string }) {
   async function uebernehmen() {
     setHolt(true);
     try {
-      const res = await apiFetch(`/zvg/${l.id}/uebernehmen`, { method: "POST" });
+      const res = await apiFetch(zvg ? `/zvg/${l.id}/uebernehmen` : `/radar/markt/${l.id}/uebernehmen`, { method: "POST" });
       if (!res.ok) throw new Error(`Übernehmen fehlgeschlagen (${res.status})`);
       const j = (await res.json()) as { propertyId: string };
       router.push(`/property/${j.propertyId}`);
@@ -240,19 +247,26 @@ export default function Studio({ id }: { id: string }) {
                 <KartenLink adresse={l.address ?? (l.plz && l.city ? `${l.plz} ${l.city}` : null)} className="text-xs" />
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
-                <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700" title={LAND_NAME[l.land]}>{LAND_KURZ[l.land] ?? l.land}</span>
+                <span className="rounded px-1.5 py-0.5 font-semibold" style={{ background: qMeta.hell, color: qMeta.text }}>{qMeta.name}</span>
+                {l.land ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700" title={LAND_NAME[l.land]}>{LAND_KURZ[l.land] ?? l.land}</span> : null}
+                {!zvg && l.eingang ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">gefunden {vorTagen(l.eingang)}</span> : null}
+                {l.kontakt === "gesendet" ? <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">Verkäufer angeschrieben</span> : null}
                 {daten.entfernungKm != null ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">{daten.entfernungKm} km von Ihnen</span> : null}
                 {l.auctionDate ? <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-700">Termin {terminText(l.auctionDate)} · {tageBis(l.auctionDate)}</span> : null}
-                <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">AG {l.court}{l.caseNumber ? ` · ${l.caseNumber}` : ""}</span>
+                {zvg ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">AG {l.court}{l.caseNumber ? ` · ${l.caseNumber}` : ""}</span> : null}
                 {daten.detail?.baujahr ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">Baujahr {daten.detail.baujahr}</span> : null}
                 {daten.detail?.teilungsversteigerung ? <span className="rounded bg-rose-50 px-1.5 py-0.5 font-medium text-rose-700">Teilungsversteigerung</span> : null}
                 {daten.detail?.gutachten ? <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">Gutachten liegt vor</span> : null}
-                {!l.active ? <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-zinc-700">nicht mehr im Portal</span> : null}
+                {!l.active ? <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-zinc-700">{zvg ? "nicht mehr im Portal" : "nicht mehr aktuell"}</span> : null}
               </div>
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setBekanntmachung(true)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50">Bekanntmachung &amp; Gutachten</button>
+            {zvg ? (
+              <button type="button" onClick={() => setBekanntmachung(true)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50">Bekanntmachung &amp; Gutachten</button>
+            ) : l.url ? (
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border bg-white px-3 py-2 text-sm hover:bg-zinc-50" style={{ borderColor: qMeta.farbe + "88", color: qMeta.text }}>Anzeige bei {qMeta.kurz} öffnen ↗</a>
+            ) : null}
             <button type="button" onClick={uebernehmen} disabled={holt} className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
               {holt ? "Übernimmt …" : "In meine Deals"}
             </button>
@@ -260,7 +274,7 @@ export default function Studio({ id }: { id: string }) {
         </div>
       </div>
 
-      <HausFoto listingId={l.id} hoehe="h-56 sm:h-72" />
+      <HausFoto listingId={l.id} adresse={l.address} hoehe="h-56 sm:h-72" />
 
       {/* KI-Einschaetzung */}
       {ki ? (
@@ -282,18 +296,21 @@ export default function Studio({ id }: { id: string }) {
       )}
 
       {/* Gebot im Verhaeltnis zu den Grenzen */}
-      <Karte titel="Ihr Gebot im Verhältnis zu den Wertgrenzen" rechts={<span className={`text-[11px] ${grenzeText.c}`}>{grenzeText.t}</span>}>
-        <GebotsLeiste verkehrswert={vw} marken={[
-          { label: "5/10", wert: vw * 0.5, farbe: "#e11d48", oben: true },
-          { label: "7/10", wert: vw * 0.7, farbe: "#b45309", oben: true },
-          { label: "Verkehrswert", wert: vw, farbe: "#52525b", oben: true },
-          { label: "Ihr Gebot", wert: f.a.gebot, farbe: "#18181b" },
+      <Karte titel={zvg ? "Ihr Gebot im Verhältnis zu den Wertgrenzen" : "Ihr Kaufpreis im Verhältnis zum Angebot"}
+        rechts={zvg ? <span className={`text-[11px] ${grenzeText.c}`}>{grenzeText.t}</span> : <span className="text-[11px] text-zinc-500">{e.gebotProzent < 100 ? `${100 - e.gebotProzent} % unter Angebotspreis` : "zum Angebotspreis"}</span>}>
+        <GebotsLeiste verkehrswert={vw} zonen={zvg} marken={[
+          ...(zvg ? [
+            { label: "5/10", wert: vw * 0.5, farbe: "#e11d48", oben: true },
+            { label: "7/10", wert: vw * 0.7, farbe: "#b45309", oben: true },
+            { label: "Verkehrswert", wert: vw, farbe: "#52525b", oben: true }
+          ] : [{ label: "Angebotspreis", wert: vw, farbe: "#52525b", oben: true }]),
+          { label: zvg ? "Ihr Gebot" : "Ihr Kaufpreis", wert: f.a.gebot, farbe: "#18181b" },
           ...(f.maxGebotFuerMarge > 0 ? [{ label: "Flip 15 % Marge", wert: f.maxGebotFuerMarge, farbe: FARBE.flip }] : []),
           ...(gebotFuer5 > 0 ? [{ label: "Hold 5 % brutto", wert: gebotFuer5, farbe: FARBE.hold }] : [])
         ]} />
         <div className="mt-1 text-[11px] text-zinc-500">
-          Höchstgebot für 15 % Flip-Marge: <b className="text-zinc-800">{eur(f.maxGebotFuerMarge)}</b> ({p0(f.maxGebotFuerMarge / (vw || 1))} vom VW) ·
-          für 5 % Bruttorendite im Bestand: <b className="text-zinc-800">{eur(gebotFuer5)}</b> ({p0(gebotFuer5 / (vw || 1))} vom VW)
+          Höchstpreis für 15 % Flip-Marge: <b className="text-zinc-800">{eur(f.maxGebotFuerMarge)}</b> ({p0(f.maxGebotFuerMarge / (vw || 1))} {zvg ? "vom VW" : "des Angebots"}) ·
+          für 5 % Bruttorendite im Bestand: <b className="text-zinc-800">{eur(gebotFuer5)}</b> ({p0(gebotFuer5 / (vw || 1))} {zvg ? "vom VW" : "des Angebots"})
         </div>
       </Karte>
 
@@ -308,11 +325,15 @@ export default function Studio({ id }: { id: string }) {
             </div>
           </div>
           <Gruppe titel="Ankauf">
-            <Regler label={`Gebot (${eur(f.a.gebot)})`} wert={e.gebotProzent} min={30} max={130} step={1} format={(n) => `${n} % VW`} onChange={(n) => set({ gebotProzent: n })} ki={standard.gebotProzent} />
+            <Regler label={`${zvg ? "Gebot" : "Kaufpreis"} (${eur(f.a.gebot)})`} wert={e.gebotProzent} min={zvg ? 30 : 60} max={zvg ? 130 : 110} step={1}
+              format={(n) => `${n} % ${zvg ? "VW" : "Angebot"}`} onChange={(n) => set({ gebotProzent: n })} ki={standard.gebotProzent} />
             <Regler label="Wohnfläche" wert={e.wohnflaeche} min={20} max={Math.max(400, standard.wohnflaeche * 3)} step={1} format={(n) => `${n} m²`} onChange={(n) => set({ wohnflaeche: n })} ki={standard.wohnflaeche} />
             <Regler label={`Sanierung (${eur(f.a.sanierung)} inkl. Puffer)`} wert={e.sanierungQm} min={0} max={2500} step={25} format={qm} onChange={(n) => set({ sanierungQm: n })} ki={standard.sanierungQm} />
             <Regler label="Puffer auf Sanierung" wert={e.sanierungPuffer} min={0} max={0.4} step={0.05} format={p0} onChange={(n) => set({ sanierungPuffer: n })} />
-            <Regler label={`Grunderwerbsteuer (${LAND_KURZ[l.land] ?? l.land})`} wert={e.grest} min={0.035} max={0.065} step={0.005} format={p1} onChange={(n) => set({ grest: n })} ki={standard.grest} />
+            {!zvg ? (
+              <Regler label="Maklerprovision (Käufer)" wert={e.makler} min={0} max={0.0714} step={0.0001} format={p2} onChange={(n) => set({ makler: n })} ki={standard.makler} hinweis="0 % bei Privatverkauf, sonst meist 3,57 %" />
+            ) : null}
+            <Regler label={`Grunderwerbsteuer (${LAND_KURZ[l.land] ?? (l.land || "Land")})`} wert={e.grest} min={0.035} max={0.065} step={0.005} format={p1} onChange={(n) => set({ grest: n })} ki={standard.grest} />
           </Gruppe>
           <Gruppe titel="Finanzie-\nrung">
             <Regler label={`Eigenkapital (${eur(f.a.ek)})`} wert={e.ekQuote} min={0} max={1} step={0.05} format={p0} onChange={(n) => set({ ekQuote: n })} hinweis="Anteil an Gebot, Nebenkosten und Sanierung" />
@@ -350,7 +371,7 @@ export default function Studio({ id }: { id: string }) {
         {/* Ergebnisse */}
         <div className="min-w-0 space-y-5">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Kachel titel="Gesamtkosten bis saniert" wert={eur(f.a.gesamt)} unter={`Gebot ${eurKurz(f.a.gebot)} + Nebenkosten ${eurKurz(f.a.grest + f.a.gericht + f.a.zinsen49)} + Sanierung ${eurKurz(f.a.sanierung)}`} />
+            <Kachel titel="Gesamtkosten bis saniert" wert={eur(f.a.gesamt)} unter={`${zvg ? "Gebot" : "Kaufpreis"} ${eurKurz(f.a.gebot)} + Nebenkosten ${eurKurz(f.a.grest + f.a.gericht + f.a.zinsen49 + f.a.makler)} + Sanierung ${eurKurz(f.a.sanierung)}`} />
             <Kachel titel="Fix & Flip · Gewinn nach Steuer" wert={eur(f.gewinnNachSteuer)} unter={`${p0(f.ekRenditeJahr)} p. a. aufs Eigenkapital · ${e.dauerMonate} Monate`} ton="flip" />
             <Kachel titel="Buy & Hold · Rendite p. a. (IRR)" wert={Number.isFinite(h.irr) ? p1(h.irr) : "–"} unter={`${h.cashflowMonat >= 0 ? "+" : ""}${eur(h.cashflowMonat)}/Mon. nach Steuer · ${p1(h.bruttoRendite)} brutto`} ton="hold" />
           </div>
@@ -431,9 +452,15 @@ export default function Studio({ id }: { id: string }) {
               </Karte>
               <Karte titel="Wann wie viel Geld fließt">
                 <ol className="space-y-2 text-xs text-zinc-700">
+                  {zvg ? <>
                   <li className="flex justify-between gap-3"><span><b>Im Termin</b> – Sicherheitsleistung 10 % vom Verkehrswert (Bundesbank-Scheck/Überweisung vorab)</span><span className="tabular-nums">{eur(f.a.sicherheitsleistung)}</span></li>
                   <li className="flex justify-between gap-3"><span><b>Bis zum Verteilungstermin (~{WOCHEN_BIS_VERTEILUNG} Wochen)</b> – Restgebot + 4 % Zinsen ab Zuschlag</span><span className="tabular-nums">{eur(f.a.gebot - f.a.sicherheitsleistung + f.a.zinsen49)}</span></li>
                   <li className="flex justify-between gap-3"><span><b>Nach Bescheid</b> – Grunderwerbsteuer, Zuschlag/Grundbuch</span><span className="tabular-nums">{eur(f.a.grest + f.a.gericht)}</span></li>
+                  </> : <>
+                  <li className="flex justify-between gap-3"><span><b>Bei Fälligkeit</b> (nach Notartermin, meist 4–8 Wochen) – Kaufpreis</span><span className="tabular-nums">{eur(f.a.gebot)}</span></li>
+                  {f.a.makler ? <li className="flex justify-between gap-3"><span><b>Mit dem Kaufvertrag</b> – Maklerprovision</span><span className="tabular-nums">{eur(f.a.makler)}</span></li> : null}
+                  <li className="flex justify-between gap-3"><span><b>Nach Bescheid/Rechnung</b> – Grunderwerbsteuer, Notar und Grundbuch</span><span className="tabular-nums">{eur(f.a.grest + f.a.gericht)}</span></li>
+                  </>}
                   <li className="flex justify-between gap-3"><span><b>Während der Sanierung</b> – Handwerker inkl. Puffer, Haltekosten, Zinsen</span><span className="tabular-nums">{eur(f.a.sanierung + f.haltekosten + f.finanzierung)}</span></li>
                   <li className="flex justify-between gap-3 border-t border-zinc-100 pt-2"><span><b>Nach {e.dauerMonate} Monaten</b> – Verkauf abzüglich Verkaufskosten</span><span className="font-semibold tabular-nums text-emerald-700">+{eur(f.erloes - f.verkaufskosten)}</span></li>
                 </ol>
@@ -487,9 +514,13 @@ export default function Studio({ id }: { id: string }) {
           ) : null}
 
           <p className="text-[11px] leading-relaxed text-zinc-400">
-            Vereinfachte Rechnung: Kaufnebenkosten = Grunderwerbsteuer {LAND_NAME[l.land] ?? ""} + ca. 1 % Zuschlag/Grundbuch, Bargebot 8 Wochen mit 4 % verzinst (§ 49 ZVG),
-            Sanierung voll in der AfA-Basis, Steuer als Pauschalsatz. Miete, Verkaufspreis und Sanierung sind Schätzungen. Ob der Termin der erste ist
-            (Wertgrenzen) und welche Rechte bestehen bleiben, steht in der Bekanntmachung. Keine Rechts-, Steuer- oder Anlageberatung.
+            {zvg
+              ? <>Vereinfachte Rechnung: Kaufnebenkosten = Grunderwerbsteuer {LAND_NAME[l.land] ?? ""} + ca. 1 % Zuschlag/Grundbuch, Bargebot 8 Wochen mit 4 % verzinst (§ 49 ZVG),
+                Sanierung voll in der AfA-Basis, Steuer als Pauschalsatz. Miete, Verkaufspreis und Sanierung sind Schätzungen. Ob der Termin der erste ist
+                (Wertgrenzen) und welche Rechte bestehen bleiben, steht in der Bekanntmachung. Keine Rechts-, Steuer- oder Anlageberatung.</>
+              : <>Vereinfachte Rechnung: Kaufnebenkosten = Grunderwerbsteuer {LAND_NAME[l.land] ?? "des Landes"} + ca. 2 % Notar/Grundbuch{e.makler ? " + Maklerprovision" : ""},
+                Sanierung voll in der AfA-Basis, Steuer als Pauschalsatz. Von der Anzeige kennt Oikos nur Titel, Preis und Ort – Wohnfläche, Miete,
+                Verkaufspreis und Sanierung sind Schätzungen. Vor einem Angebot Exposé, Energieausweis und Grundbuch ansehen. Keine Rechts-, Steuer- oder Anlageberatung.</>}
           </p>
         </div>
       </div>

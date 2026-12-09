@@ -1,5 +1,7 @@
 // Deal-Radar (Marco 09.12.2026): die KI sucht nach den Vorlieben des Nutzers die besten Kandidaten
-// aus dem bundesweiten Versteigerungskatalog.
+// aus dem bundesweiten Versteigerungskatalog und – fuer das Konto mit gespeicherten Suchen – aus Kleinanzeigen
+// (privat) und ImmoScout24 (lib/markt.ts). Jede Quelle wird gleich bewertet, aber mit ihrer eigenen Kaufart
+// gerechnet: Versteigerung = Gebot auf den Verkehrswert, freier Kauf = verhandelter Angebotspreis.
 //
 // Ablauf (der Nutzer sieht davon nur das Ergebnis):
 //   1. Vorlieben = Investor-Profil; was fehlt, wird aus den bisher uebernommenen Versteigerungen vorgeschlagen.
@@ -15,6 +17,7 @@ import { fetchZvgDetail, katalogEintraege, LAENDER, type KatalogEintrag, type Zv
 import { entfernungKm, plzBekannt, plzPunkt } from "./geo.js";
 import { radarKiBewertung, type RadarKiKandidat } from "./claude.js";
 import { flip, hold, standardEingaben, type SteuerModus } from "./szenario.js";
+import { marktErlaubt, marktGruppen, QUELLE_NAME } from "./markt.js";
 
 export type Strategie = "FLIP" | "HOLD" | "BEIDES";
 export type Gebiet = "UMKREIS" | "LAENDER" | "BUNDESWEIT";
@@ -142,64 +145,124 @@ export async function radarVorlieben(userId: string) {
 
 // ── Suchlauf ─────────────────────────────────────────────────────────────────
 
-type Treffer = { e: KatalogEintrag; km: number | null; vorab: number; zuschlag: number };
+export type Quelle = "ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24";
 
-function regionPasst(e: KatalogEintrag, regionen: string[]): boolean {
+/** Ein Objekt aus irgendeiner Quelle, einheitlich beschrieben. */
+export type RadarObjekt = {
+  id: string;
+  quelle: Quelle;
+  titel: string;
+  gruppen: string[];
+  haupt: string;
+  address: string | null;
+  plz: string | null;
+  city: string | null;
+  land: string | null;         // Portal-Kuerzel (nur Versteigerung sicher bekannt)
+  preisBasis: number;          // Verkehrswert bzw. Angebotspreis
+  terminMs: number | null;     // nur Versteigerung
+  eingangMs: number;           // wann neu im Katalog bzw. im Postfach
+  // Versteigerung
+  zvgId?: string; court?: string; caseNumber?: string | null; auctionDate?: Date | null;
+  // Markt
+  url?: string; wohnflaeche?: number | null; kontakt?: string | null;
+};
+
+const KAUF_ANTEIL: Record<Quelle, number> = { ZVG: ZUSCHLAG_ANTEIL, KLEINANZEIGEN: 0.93, IMMOSCOUT24: 0.95 };
+// ImmoScout24 inseriert ueberwiegend ueber Makler; Kleinanzeigen-Suche ist auf "privat" gestellt
+const MAKLER: Record<Quelle, number> = { ZVG: 0, KLEINANZEIGEN: 0, IMMOSCOUT24: 0.0357 };
+
+function ausZvg(e: KatalogEintrag): RadarObjekt {
+  return {
+    id: e.id, quelle: "ZVG", titel: e.objectType, gruppen: e.gruppen, haupt: e.haupt, address: e.address, plz: e.plz,
+    city: e.city, land: e.land, preisBasis: e.marketValue ?? 0, terminMs: Number.isFinite(e.terminMs) ? e.terminMs : null,
+    eingangMs: e.createdAt.getTime(), zvgId: e.zvgId, court: e.court, caseNumber: e.caseNumber, auctionDate: e.auctionDate
+  };
+}
+
+type MarktZeile = Awaited<ReturnType<typeof prisma.marktAngebot.findMany>>[number];
+function ausMarkt(m: MarktZeile): RadarObjekt {
+  const gruppen = marktGruppen(m.titel);
+  return {
+    id: m.id, quelle: m.quelle as Quelle, titel: m.titel, gruppen, haupt: gruppen[0] ?? "haus",
+    address: m.ort, plz: m.plz, city: m.stadt, land: null, preisBasis: m.preis ?? 0, terminMs: null,
+    eingangMs: m.eingang.getTime(), url: m.url, wohnflaeche: m.wohnflaeche, kontakt: m.kontakt
+  };
+}
+
+type Treffer = { o: RadarObjekt; km: number | null; vorab: number; kaufpreis: number };
+
+function regionPasst(o: RadarObjekt, regionen: string[]): boolean {
   if (!regionen.length) return false;
-  const text = `${e.city ?? ""} ${e.address ?? ""} ${e.court} ${LAENDER[e.land]?.name ?? ""} ${LAENDER[e.land]?.kurz ?? ""}`.toLowerCase();
+  const l = o.land ? LAENDER[o.land] : null;
+  const text = `${o.city ?? ""} ${o.address ?? ""} ${o.court ?? ""} ${l?.name ?? ""} ${l?.kurz ?? ""}`.toLowerCase();
   return regionen.some((r) => {
     const t = r.trim().toLowerCase();
     if (!t) return false;
-    if (/^\d{1,5}$/.test(t)) return !!e.plz && e.plz.startsWith(t);
-    if (t === "nrw") return e.land === "nw";
+    if (/^\d{1,5}$/.test(t)) return !!o.plz && o.plz.startsWith(t);
+    if (t === "nrw") return o.land === "nw" || (!o.land && !!o.plz && /^(32|33|4[0-8]|5[0-3]|57|59)/.test(o.plz));
     return text.includes(t);
   });
 }
 
-export function vorauswahl(alle: KatalogEintrag[], v: Vorlieben): { treffer: Treffer[]; nachFilter: number } {
+// PLZ-Bereiche je Land fuer Angebote ohne Landangabe (grob, Leitregionen der Post)
+const PLZ_LAND: [RegExp, string][] = [
+  [/^(0[1-4]|0[89])/, "sn"], [/^(06|39)/, "st"], [/^(07|98|99|36)/, "th"], [/^(1[0-4])/, "be"], [/^(1[5-6]|03)/, "br"],
+  [/^(1[7-9]|23[0-9])/, "mv"], [/^(2[0-2])/, "hh"], [/^(2[4-5])/, "sh"], [/^28/, "hb"], [/^(19|2[6-9]|3[0-1]|3[7-8]|49)/, "ni"],
+  [/^(32|33|4[0-8]|5[0-3]|57|59)/, "nw"], [/^(3[4-5]|6[0-5])/, "he"], [/^(5[4-6]|6[7-7])/, "rp"], [/^66/, "sl"],
+  [/^(6[8-9]|7[0-9]|88|89)/, "bw"], [/^(8[0-7]|9[0-7])/, "by"]
+];
+function landAusPlz(plz: string | null): string | null {
+  if (!plz) return null;
+  return PLZ_LAND.find(([r]) => r.test(plz))?.[1] ?? null;
+}
+
+export function vorauswahl(alle: RadarObjekt[], v: Vorlieben): { treffer: Treffer[]; nachFilter: number } {
   const jetzt = Date.now();
   const heim = plzPunkt(v.homePlz);
   const radius = v.radiusKm ?? 50;
   const treffer: Treffer[] = [];
-  for (const e of alle) {
-    if (!e.marketValue || !Number.isFinite(e.terminMs) || e.terminMs < jetzt + 2 * 86_400_000) continue;
-    // Objektart: ohne Angabe nur Objekte mit Wohn-/Nutzflaeche
-    const gruppen = e.gruppen as string[];
+  for (const o of alle) {
+    if (o.quelle === "ZVG") {
+      // Verkehrswerte unter 5.000 € sind Kleinstflaechen oder symbolische Werte (1,00 €) – keine Kandidaten
+      if (o.preisBasis < 5000 || o.terminMs == null || o.terminMs < jetzt + 2 * 86_400_000) continue;
+    } else if (o.preisBasis < 20_000) continue;
+    const gruppen = o.gruppen;
     if (v.arten.length ? !gruppen.some((g) => v.arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) continue;
-    // Ort: je nach Gebiet Umkreis, Bundeslaender oder ganz Deutschland; zusaetzliche Regionen gelten immer mit
     let km: number | null = null;
-    const p = plzPunkt(e.plz);
+    const p = plzPunkt(o.plz);
     if (heim && p) km = entfernungKm(heim, p);
-    const ortOk = v.gebiet === "BUNDESWEIT"
-      ? true
-      : v.gebiet === "LAENDER"
-        ? v.laender.includes(e.land)
-        : km != null && km <= radius;
-    if (!ortOk && !regionPasst(e, v.regionen)) continue;
-    // Preis: erwarteter Zuschlag mit etwas Toleranz
-    const zuschlag = e.marketValue * ZUSCHLAG_ANTEIL;
-    if (v.minPreis != null && zuschlag < v.minPreis * 0.8) continue;
-    if (v.maxPreis != null && zuschlag > v.maxPreis * 1.15) continue;
+    const land = o.land ?? landAusPlz(o.plz);
+    const ortOk = v.gebiet === "BUNDESWEIT" ? true : v.gebiet === "LAENDER" ? !!land && v.laender.includes(land) : km != null && km <= radius;
+    if (!ortOk && !regionPasst(o, v.regionen)) continue;
+    const kaufpreis = o.preisBasis * KAUF_ANTEIL[o.quelle];
+    if (v.minPreis != null && kaufpreis < v.minPreis * 0.8) continue;
+    if (v.maxPreis != null && kaufpreis > v.maxPreis * 1.15) continue;
 
-    // Vorab-Punkte 0..1
-    // Naehe zaehlt auch ausserhalb des Umkreis-Modus, wenn ein Standort bekannt ist (Massstab dann 500 km)
     const massstab = v.gebiet === "UMKREIS" ? Math.max(radius, 1) : 500;
     const sEntf = km != null ? Math.max(0, 1 - km / massstab) : 0.5;
     let sPreis = 0.6;
     if (v.minPreis != null || v.maxPreis != null) {
       const lo = v.minPreis ?? 0, hi = v.maxPreis ?? lo * 3 + 100_000;
       const mitte = (lo + hi) / 2, halb = Math.max(1, (hi - lo) / 2);
-      sPreis = Math.max(0, 1 - Math.abs(zuschlag - mitte) / (halb * 1.3));
+      sPreis = Math.max(0, 1 - Math.abs(kaufpreis - mitte) / (halb * 1.3));
     }
     const sArt = v.arten.length ? 1 : gruppen.includes("mfh") ? 0.8 : 0.6;
-    const tage = (e.terminMs - jetzt) / 86_400_000;
-    const sZeit = tage < 5 ? 0.3 : tage <= 60 ? 1 : 0.7;
-    const sNeu = jetzt - e.createdAt.getTime() < 7 * 86_400_000 ? 1 : 0;
+    let sZeit: number;
+    if (o.quelle === "ZVG") {
+      const tage = ((o.terminMs ?? 0) - jetzt) / 86_400_000;
+      sZeit = tage < 5 ? 0.3 : tage <= 60 ? 1 : 0.7;
+    } else {
+      // Anzeigen: je frischer, desto besser (wer zuerst schreibt, kommt zuerst dran)
+      const alt = (jetzt - o.eingangMs) / 86_400_000;
+      sZeit = alt <= 3 ? 1 : alt <= 14 ? 0.8 : 0.5;
+      if (o.kontakt === "gesendet") sZeit *= 0.8;
+    }
+    const sNeu = jetzt - o.eingangMs < 7 * 86_400_000 ? 1 : 0;
     let vorab = 0.32 * sEntf + 0.28 * sPreis + 0.2 * sArt + 0.15 * sZeit + 0.05 * sNeu;
-    if (v.eigenkapital != null && v.eigenkapital < zuschlag * 0.3) vorab -= 0.1;
-    treffer.push({ e, km, vorab: Math.max(0, Math.min(1, vorab)), zuschlag });
+    if (v.eigenkapital != null && v.eigenkapital < kaufpreis * 0.3) vorab -= 0.1;
+    treffer.push({ o: { ...o, land }, km, vorab: Math.max(0, Math.min(1, vorab)), kaufpreis });
   }
-  treffer.sort((a, b) => b.vorab - a.vorab || a.e.terminMs - b.e.terminMs);
+  treffer.sort((a, b) => b.vorab - a.vorab || (a.o.terminMs ?? a.o.eingangMs) - (b.o.terminMs ?? b.o.eingangMs));
   return { treffer, nachFilter: treffer.length };
 }
 
@@ -234,7 +297,7 @@ export function vorliebenText(v: Vorlieben): string {
   else if (v.gebiet === "LAENDER") z.push(`Gebiet: ${v.laender.map((l) => LAENDER[l]?.name ?? l).join(", ")}${v.homePlz ? ` (Wohnort PLZ ${v.homePlz}, Naehe ist ein Plus)` : ""}`);
   else if (v.homePlz) z.push(`Standort: PLZ ${v.homePlz}, Umkreis ${v.radiusKm ?? 50} km`);
   if (v.regionen.length) z.push(`Regionen: ${v.regionen.join(", ")}`);
-  if (v.minPreis != null || v.maxPreis != null) z.push(`Kaufpreis (erwarteter Zuschlag): ${v.minPreis ?? 0} bis ${v.maxPreis ?? "offen"} EUR`);
+  if (v.minPreis != null || v.maxPreis != null) z.push(`Kaufpreis: ${v.minPreis ?? 0} bis ${v.maxPreis ?? "offen"} EUR`);
   z.push(`Objektarten: ${v.arten.length ? v.arten.join(", ") : "offen"}`);
   z.push(`Strategie: ${v.strategie === "FLIP" ? "Fix & Flip" : v.strategie === "HOLD" ? "Buy & Hold (vermieten)" : "Fix & Flip oder Buy & Hold"}`);
   if (v.sanierungsbudget != null) z.push(`Sanierungsbudget je Objekt: bis ${v.sanierungsbudget} EUR`);
@@ -243,12 +306,22 @@ export function vorliebenText(v: Vorlieben): string {
   return z.join("\n");
 }
 
-export function kandidatText(id: string, e: KatalogEintrag, km: number | null, d: DetailAuszug | null): string {
-  const termin = e.auctionDate ? e.auctionDate.toISOString().slice(0, 10) : "offen";
+export function kandidatText(id: string, o: RadarObjekt, km: number | null, d: DetailAuszug | null): string {
+  const lage = `${o.address ?? o.city ?? "?"}${o.land ? ` (${LAENDER[o.land]?.name ?? o.land})` : ""}${km != null ? `, ${Math.round(km)} km vom Standort` : ""}`;
+  if (o.quelle !== "ZVG") {
+    const tage = Math.round((Date.now() - o.eingangMs) / 86_400_000);
+    return [
+      `[${id}] QUELLE ${QUELLE_NAME[o.quelle]} – Anzeigentitel: ${o.titel}`,
+      `Lage: ${lage}`,
+      `Angebotspreis: ${o.preisBasis} EUR (${o.quelle === "KLEINANZEIGEN" ? "Privatverkauf, ohne Makler, Preis verhandelbar" : "oft ueber Makler"}); seit ${tage} Tagen bekannt`,
+      o.wohnflaeche ? `Wohnflaeche laut Titel: ${o.wohnflaeche} m²` : "Wohnflaeche nicht bekannt (nur Titel, Preis und Ort liegen vor)"
+    ].join("\n");
+  }
+  const termin = o.auctionDate ? o.auctionDate.toISOString().slice(0, 10) : "offen";
   return [
-    `[${id}] ${e.objectType}`,
-    `Lage: ${e.address ?? e.city ?? "?"} (${LAENDER[e.land]?.name ?? e.land})${km != null ? `, ${Math.round(km)} km vom Standort` : ""}`,
-    `Verkehrswert: ${e.marketValue ?? "?"} EUR; Termin ${termin}; Amtsgericht ${e.court}`,
+    `[${id}] QUELLE Zwangsversteigerung – ${o.titel}`,
+    `Lage: ${lage}`,
+    `Verkehrswert: ${o.preisBasis} EUR; Termin ${termin}; Amtsgericht ${o.court ?? "?"}`,
     d ? `Wohnflaeche: ${d.wohnflaeche ?? "nicht angegeben"} m²; Grundstueck: ${d.grundstueck ?? "?"} m²; Baujahr: ${d.baujahr ?? "?"}; ${d.teilungsversteigerung ? "TEILUNGSVERSTEIGERUNG" : d.art ?? ""}` : "Bekanntmachung nicht gelesen",
     d?.beschreibung ? `Beschreibung: ${d.beschreibung.replace(/\s+/g, " ").slice(0, 500)}` : ""
   ].filter(Boolean).join("\n");
@@ -266,11 +339,20 @@ export type Kennzahlen = {
   sanierung: number;
 };
 
-export function kennzahlen(e: KatalogEintrag, ki: RadarKiKandidat, d: DetailAuszug | null, steuer: SteuerModus): Kennzahlen {
-  const ein = standardEingaben({
-    verkehrswert: e.marketValue ?? 0, land: e.land, wohnflaeche: d?.wohnflaeche ?? ki.wohnflaeche_qm,
-    baujahr: d?.baujahr, verkaufQm: ki.verkaufspreis_qm_saniert, mieteQm: ki.miete_qm, sanierungQm: ki.sanierung_qm, steuerModus: steuer
+export function eingabenFuer(o: RadarObjekt, ki: RadarKiKandidat | null, d: DetailAuszug | null, steuer: SteuerModus) {
+  const land = o.land ?? landAusPlz(o.plz) ?? "nw";
+  const wf = d?.wohnflaeche ?? o.wohnflaeche ?? ki?.wohnflaeche_qm ?? 80;
+  return standardEingaben({
+    verkehrswert: o.preisBasis, land, wohnflaeche: wf, baujahr: d?.baujahr,
+    verkaufQm: ki?.verkaufspreis_qm_saniert ?? (wf > 0 ? (o.preisBasis / wf) * 1.2 : 0),
+    mieteQm: ki?.miete_qm ?? 8, sanierungQm: ki?.sanierung_qm ?? 400, steuerModus: steuer,
+    kaufart: o.quelle === "ZVG" ? "ZVG" : "FREI", makler: MAKLER[o.quelle],
+    gebotProzent: Math.round(KAUF_ANTEIL[o.quelle] * 100)
   });
+}
+
+export function kennzahlen(o: RadarObjekt, ki: RadarKiKandidat, d: DetailAuszug | null, steuer: SteuerModus): Kennzahlen {
+  const ein = eingabenFuer(o, ki, d, steuer);
   const f = flip(ein);
   const h = hold(ein);
   return {
@@ -305,28 +387,37 @@ export function radarLaeuft(userId: string): boolean {
   return laufend.has(userId);
 }
 
-async function radarLauf(userId: string, v: Vorlieben) {
-  const alle = await katalogEintraege();
-  const { treffer, nachFilter } = vorauswahl(alle, v);
-  const auswahl = treffer.slice(0, 18);
+async function marktObjekte(userId: string): Promise<RadarObjekt[]> {
+  if (!(await marktErlaubt(userId))) return [];
+  const rows = await prisma.marktAngebot.findMany({ where: { aktiv: true }, orderBy: { eingang: "desc" }, take: 2000 });
+  return rows.map(ausMarkt);
+}
 
-  // Bekanntmachungen lesen (3 gleichzeitig, je max. 15 s; vorhandene Auszuege wiederverwenden)
+async function radarLauf(userId: string, v: Vorlieben) {
+  const zvg = (await katalogEintraege()).map(ausZvg);
+  const markt = await marktObjekte(userId);
+  const a = vorauswahl(zvg, v);
+  const b = vorauswahl(markt, v);
+  // Je Quelle ein eigenes Kontingent, damit Anzeigen nicht von Versteigerungen verdraengt werden (und umgekehrt)
+  const auswahl = [...a.treffer.slice(0, markt.length ? 14 : 18), ...b.treffer.slice(0, 12)];
+
+  // Bekanntmachungen (nur Versteigerungen) lesen: 3 gleichzeitig, je max. 15 s; vorhandene Auszuege wiederverwenden
   const vorhanden = new Map(
-    (await prisma.zvgSzenario.findMany({ where: { userId, zvgListingId: { in: auswahl.map((t) => t.e.id) } } }))
+    (await prisma.zvgSzenario.findMany({ where: { userId, zvgListingId: { in: auswahl.map((t) => t.o.id) } } }))
       .map((s) => [s.zvgListingId, s])
   );
   const details = new Map<string, DetailAuszug | null>();
-  const warteschlange = [...auswahl];
+  const warteschlange = auswahl.filter((t) => t.o.quelle === "ZVG");
   await Promise.all(Array.from({ length: 3 }, async () => {
     for (let t = warteschlange.shift(); t; t = warteschlange.shift()) {
-      const alt = vorhanden.get(t.e.id)?.detail as DetailAuszug | null | undefined;
-      if (alt) { details.set(t.e.id, alt); continue; }
-      const d = await mitZeitlimit(fetchZvgDetail(t.e.zvgId, t.e.land), 15_000);
-      details.set(t.e.id, d ? detailAuszug(d) : null);
+      const alt = vorhanden.get(t.o.id)?.detail as DetailAuszug | null | undefined;
+      if (alt) { details.set(t.o.id, alt); continue; }
+      const d = await mitZeitlimit(fetchZvgDetail(t.o.zvgId!, t.o.land ?? "nw"), 15_000);
+      details.set(t.o.id, d ? detailAuszug(d) : null);
     }
   }));
 
-  let kandidaten = auswahl.filter((t) => !(v.ohneTeilung && details.get(t.e.id)?.teilungsversteigerung));
+  const kandidaten = auswahl.filter((t) => !(v.ohneTeilung && details.get(t.o.id)?.teilungsversteigerung));
   const ids = new Map(kandidaten.map((t, i) => [`k${i + 1}`, t]));
 
   let kiErgebnis: Map<string, RadarKiKandidat> = new Map();
@@ -336,9 +427,9 @@ async function radarLauf(userId: string, v: Vorlieben) {
     try {
       const r = await radarKiBewertung({
         vorlieben: vorliebenText(v),
-        kandidaten: [...ids].map(([id, t]) => kandidatText(id, t.e, t.km, details.get(t.e.id) ?? null)).join("\n\n")
+        kandidaten: [...ids].map(([id, t]) => kandidatText(id, t.o, t.km, details.get(t.o.id) ?? null)).join("\n\n")
       });
-      kiErgebnis = new Map(r.kandidaten.filter((k) => ids.has(k.id)).map((k) => [ids.get(k.id)!.e.id, k]));
+      kiErgebnis = new Map(r.kandidaten.filter((k) => ids.has(k.id)).map((k) => [ids.get(k.id)!.o.id, k]));
       hinweis = r.hinweis;
     } catch (e) {
       kiFehler = fehlerText(e);
@@ -346,12 +437,13 @@ async function radarLauf(userId: string, v: Vorlieben) {
   }
 
   const bewertet = kandidaten.map((t) => {
-    const d = details.get(t.e.id) ?? null;
-    const ki = kiErgebnis.get(t.e.id) ?? null;
+    const o = t.o;
+    const d = details.get(o.id) ?? null;
+    const ki = kiErgebnis.get(o.id) ?? null;
     let kz: Kennzahlen | null = null;
     let score = Math.round(t.vorab * 100);
     if (ki && ki.strategie !== "KEINE" && ki.wohnflaeche_qm > 0) {
-      kz = kennzahlen(t.e, ki, d, v.steuerModus);
+      kz = kennzahlen(o, ki, d, v.steuerModus);
       const flipS = Math.max(0, Math.min(1, kz.flipMarge / 0.25));
       const holdS = Math.max(0, Math.min(1, (kz.holdBrutto - 0.04) / 0.06));
       const rech = v.strategie === "FLIP" ? flipS : v.strategie === "HOLD" ? holdS : Math.max(flipS, holdS);
@@ -363,30 +455,38 @@ async function radarLauf(userId: string, v: Vorlieben) {
     }
     if (d?.teilungsversteigerung) score -= 5;
     return {
-      id: t.e.id, zvgId: t.e.zvgId, land: t.e.land, court: t.e.court, caseNumber: t.e.caseNumber,
-      objectType: t.e.objectType, gruppe: t.e.haupt, address: t.e.address, plz: t.e.plz, city: t.e.city,
-      marketValue: t.e.marketValue, auctionDate: t.e.auctionDate ? t.e.auctionDate.toISOString() : null,
+      id: o.id, quelle: o.quelle, zvgId: o.zvgId ?? null, land: o.land ?? "", court: o.court ?? "", caseNumber: o.caseNumber ?? null,
+      objectType: o.titel, gruppe: o.haupt, address: o.address, plz: o.plz, city: o.city,
+      marketValue: o.preisBasis || null, auctionDate: o.auctionDate ? o.auctionDate.toISOString() : null,
+      url: o.url ?? null, eingang: new Date(o.eingangMs).toISOString(), kontakt: o.kontakt ?? null,
       entfernungKm: t.km != null ? Math.round(t.km) : null,
       vorab: Math.round(t.vorab * 100),
       score: Math.max(0, Math.min(100, score)),
       detail: d, ki, kennzahlen: kz
     };
   });
-  bewertet.sort((a, b) => b.score - a.score);
+  bewertet.sort((x, y) => y.score - x.score);
 
-  // Schaetzungen je Termin merken, damit das Szenario-Studio sofort oeffnet
-  for (const b of bewertet) {
+  for (const k of bewertet) {
     await prisma.zvgSzenario.upsert({
-      where: { userId_zvgListingId: { userId, zvgListingId: b.id } },
-      create: { userId, zvgListingId: b.id, ki: (b.ki ?? undefined) as object | undefined, detail: (b.detail ?? undefined) as object | undefined },
-      update: { ...(b.ki ? { ki: b.ki as object } : {}), ...(b.detail ? { detail: b.detail as object } : {}) }
+      where: { userId_zvgListingId: { userId, zvgListingId: k.id } },
+      create: { userId, zvgListingId: k.id, ki: (k.ki ?? undefined) as object | undefined, detail: (k.detail ?? undefined) as object | undefined },
+      update: { ...(k.ki ? { ki: k.ki as object } : {}), ...(k.detail ? { detail: k.detail as object } : {}) }
     });
   }
 
   const ergebnis = {
     stand: new Date().toISOString(),
     vorlieben: v,
-    geprueft: { katalog: alle.length, nachFilter, gelesen: [...details.values()].filter(Boolean).length, bewertet: kiErgebnis.size },
+    geprueft: {
+      katalog: zvg.length + markt.length, nachFilter: a.nachFilter + b.nachFilter,
+      gelesen: [...details.values()].filter(Boolean).length + b.treffer.slice(0, 12).length, bewertet: kiErgebnis.size
+    },
+    jeQuelle: {
+      ZVG: { katalog: zvg.length, nachFilter: a.nachFilter },
+      KLEINANZEIGEN: { katalog: markt.filter((m) => m.quelle === "KLEINANZEIGEN").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "KLEINANZEIGEN").length },
+      IMMOSCOUT24: { katalog: markt.filter((m) => m.quelle === "IMMOSCOUT24").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "IMMOSCOUT24").length }
+    },
     hinweis,
     kiFehler,
     kandidaten: bewertet
@@ -396,43 +496,63 @@ async function radarLauf(userId: string, v: Vorlieben) {
 
 // ── Einzelnes Szenario (Studio) ──────────────────────────────────────────────
 
-/** Liefert Auszug + KI-Schaetzung fuer einen Termin; holt fehlendes nach (ein kleiner KI-Aufruf). */
-export async function szenarioDaten(userId: string, listingId: string) {
-  const z = await prisma.zvgListing.findUnique({ where: { id: listingId } });
-  if (!z) return null;
-  let s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: listingId } } });
+/** Liefert Auszug + KI-Schaetzung fuer einen Termin oder ein Angebot; holt fehlendes nach (ein kleiner KI-Aufruf). */
+export async function szenarioDaten(userId: string, objektId: string) {
+  let o: RadarObjekt | null = null;
+  let aktiv = true;
+  const z = await prisma.zvgListing.findUnique({ where: { id: objektId } });
+  if (z) {
+    const katalog = (await katalogEintraege()).find((e) => e.id === objektId);
+    aktiv = z.active;
+    o = katalog ? ausZvg(katalog) : {
+      id: z.id, quelle: "ZVG", titel: z.objectType, gruppen: [], haupt: "haus", address: z.address, plz: z.plz, city: z.city,
+      land: z.land, preisBasis: z.marketValue ?? 0, terminMs: z.auctionDate?.getTime() ?? null, eingangMs: z.createdAt.getTime(),
+      zvgId: z.zvgId, court: z.court, caseNumber: z.caseNumber, auctionDate: z.auctionDate
+    };
+  } else {
+    if (!(await marktErlaubt(userId))) return null;
+    const m = await prisma.marktAngebot.findUnique({ where: { id: objektId } });
+    if (!m) return null;
+    aktiv = m.aktiv;
+    o = ausMarkt(m);
+    o.land = landAusPlz(o.plz);
+  }
+
+  let s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: objektId } } });
   let detail = (s?.detail as DetailAuszug | null) ?? null;
   let ki = (s?.ki as RadarKiKandidat | null) ?? null;
   let kiFehler: string | null = null;
   const vl = await radarVorlieben(userId);
-  const katalog = (await katalogEintraege()).find((e) => e.id === listingId);
   const heim = plzPunkt(vl.wirksam.homePlz);
-  const p = plzPunkt(z.plz);
+  const p = plzPunkt(o.plz);
   const km = heim && p ? entfernungKm(heim, p) : null;
 
-  if (!detail) {
-    const d = await mitZeitlimit(fetchZvgDetail(z.zvgId, z.land), 15_000);
+  if (!detail && o.quelle === "ZVG" && o.zvgId) {
+    const d = await mitZeitlimit(fetchZvgDetail(o.zvgId, o.land ?? "nw"), 15_000);
     detail = d ? detailAuszug(d) : null;
   }
-  if (!ki && katalog) {
+  if (!ki) {
     try {
-      const r = await radarKiBewertung({ vorlieben: vorliebenText(vl.wirksam), kandidaten: kandidatText("k1", katalog, km, detail) });
+      const r = await radarKiBewertung({ vorlieben: vorliebenText(vl.wirksam), kandidaten: kandidatText("k1", o, km, detail) });
       ki = r.kandidaten.find((k) => k.id === "k1") ?? r.kandidaten[0] ?? null;
     } catch (e) {
       kiFehler = fehlerText(e);
     }
   }
   s = await prisma.zvgSzenario.upsert({
-    where: { userId_zvgListingId: { userId, zvgListingId: listingId } },
-    create: { userId, zvgListingId: listingId, ki: (ki ?? undefined) as object | undefined, detail: (detail ?? undefined) as object | undefined },
+    where: { userId_zvgListingId: { userId, zvgListingId: objektId } },
+    create: { userId, zvgListingId: objektId, ki: (ki ?? undefined) as object | undefined, detail: (detail ?? undefined) as object | undefined },
     update: { ...(ki ? { ki: ki as object } : {}), ...(detail ? { detail: detail as object } : {}) }
   });
   return {
     listing: {
-      id: z.id, zvgId: z.zvgId, land: z.land, court: z.court, caseNumber: z.caseNumber, objectType: katalog?.objectType ?? z.objectType,
-      address: katalog?.address ?? z.address, plz: z.plz, city: katalog?.city ?? z.city, marketValue: z.marketValue,
-      auctionDate: z.auctionDate ? z.auctionDate.toISOString() : null, active: z.active
+      id: o.id, quelle: o.quelle, zvgId: o.zvgId ?? null, land: o.land ?? "", court: o.court ?? "", caseNumber: o.caseNumber ?? null,
+      objectType: o.titel, address: o.address, plz: o.plz, city: o.city, marketValue: o.preisBasis || null,
+      auctionDate: o.auctionDate ? o.auctionDate.toISOString() : null, active: aktiv,
+      url: o.url ?? null, eingang: new Date(o.eingangMs).toISOString(), kontakt: o.kontakt ?? null,
+      wohnflaecheTitel: o.wohnflaeche ?? null
     },
+    standard: eingabenFuer(o, ki, detail, vl.wirksam.steuerModus),
     entfernungKm: km != null ? Math.round(km) : null,
     detail, ki, kiFehler,
     eingaben: s.eingaben ?? null,

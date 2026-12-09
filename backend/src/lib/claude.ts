@@ -1329,6 +1329,9 @@ export async function radarKiBewertung(input: {
       "Bei Mehrfamilienhaeusern ist die Wohnflaeche die Summe aller Wohnungen. Fuer Garagen, Stellplaetze und reine Grundstuecke ohne " +
       "Wohnflaeche setze strategie KEINE und eignung niedrig. Typische Risiken bei Versteigerungen: kein Innenbesichtigungsrecht, " +
       "Teilungsversteigerung (Miteigentuemer bieten mit), bestehen bleibende Rechte, Mieter/Bewohner, Sanierungsstau, Hausgeldrueckstaende bei ETW. " +
+      "Kandidaten kommen aus verschiedenen QUELLEN: Zwangsversteigerung (Gebot auf den Verkehrswert, Bekanntmachung liegt vor) " +
+      "oder Anzeigen von Kleinanzeigen (Privatverkauf, Preis verhandelbar) und ImmoScout24 (meist Makler). Bei Anzeigen kennst du nur " +
+      "Titel, Preis und Ort: schaetze vorsichtig, nenne als Risiko, was unbekannt ist, und bewerte, ob der Angebotspreis zur Lage passt. " +
       "Sei ehrlich und eher vorsichtig. Antworte auf Deutsch, kurz und konkret. Keine Anlageberatung, sondern eine Einschaetzung.",
     userMessage: `VORLIEBEN DES INVESTORS:\n${input.vorlieben}\n\nKANDIDATEN (Fakten aus Terminliste und Bekanntmachung):\n${input.kandidaten}\n\nBewerte JEDEN Kandidaten (gleiche id zurueckgeben).`,
     toolName: "radar_bewertung",
@@ -1362,7 +1365,7 @@ export async function radarKiBewertung(input: {
       },
       required: ["kandidaten", "hinweis"]
     },
-    maxTokens: 8000,
+    maxTokens: 12000,
     temperature: 0.2
   });
   return { ...data, model };

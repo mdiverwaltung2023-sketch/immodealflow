@@ -197,6 +197,14 @@ const IcRadar = (
     <path d="M12 3v4" />
   </Icon>
 );
+const IcCalendar = (
+  <Icon>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </Icon>
+);
 const IcEnvelope = (
   <Icon>
     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -223,7 +231,10 @@ const IcBank = (
 const SECTION_OVERVIEW: Section = {
   id: "overview",
   title: "Übersicht",
-  items: [{ href: "/dashboard", label: "Dashboard", icon: IcHome, exact: true }]
+  items: [
+    { href: "/dashboard", label: "Dashboard", icon: IcHome, exact: true },
+    { href: "/kalender", label: "Kalender", icon: IcCalendar }
+  ]
 };
 
 const SECTION_INVESTOR: Section = {

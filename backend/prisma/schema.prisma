@@ -295,6 +295,33 @@ model ZvgListing {
   @@index([court])
 }
 
+// Deal-Radar: Angebote aus Suchauftrags-Mails (Kleinanzeigen privat, ImmoScout24), die Eidos einliest und
+// Oikos alle 2 Stunden abholt (lib/markt.ts). Gehoeren dem Konto, das die Suchen gespeichert hat (Admin/EIDOS_OWNER_ID).
+model MarktAngebot {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quelle      String   // "KLEINANZEIGEN" | "IMMOSCOUT24"
+  externeId   String   // Anzeigen-/Exposé-Nummer
+  url         String
+  titel       String
+  preis       Int?
+  ort         String?  // "47798 Krefeld"
+  plz         String?
+  stadt       String?
+  wohnflaeche Int?     // aus dem Titel gelesen, falls genannt
+  suche       String?  // Betreff der Suchauftrags-Mail
+  eingang     DateTime
+  eidosScore  Int?
+  eidosGruende Json?
+  kontakt     String?  // Eidos: neu | gesendet | uebersprungen
+  aktiv       Boolean  @default(true)
+
+  @@unique([quelle, externeId])
+  @@index([aktiv, eingang])
+}
+
 // Deal-Radar (Marco 09.12.2026): letzter Suchlauf je Nutzer (Top-Kandidaten aus dem ZVG-Katalog).
 model DealRadar {
   id        String   @id @default(cuid())
@@ -1759,4 +1786,39 @@ model CoInvestDocument {
   size     Int?
 
   @@index([interestId, createdAt])
+}
+
+// Kalender (Marco 09.12.2026): eigene Termine. Versteigerungen der Deals und Ziel-Notartermine
+// kommen live aus Property/AuctionInfo bzw. SaleProcess dazu (lib/kalender.ts).
+model KalenderTermin {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  userId     String
+  art        String   @default("SONSTIGES") // VERSTEIGERUNG | NOTAR | BESICHTIGUNG | BANK | HANDWERKER | SONSTIGES
+  titel      String
+  beginn     DateTime
+  ende       DateTime?
+  ganztaegig Boolean  @default(false)
+  ort        String?
+  notiz      String?
+  propertyId String?
+
+  @@index([userId, beginn])
+}
+
+// Google-Kalender-Verbindung je Nutzer (Oikos schreibt in einen eigenen Kalender "Infinity Oikos").
+model GoogleKalender {
+  id            String    @id @default(cuid())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  userId        String    @unique
+  email         String?
+  refreshToken  String    // AES-256-GCM verschluesselt
+  kalenderId    String?
+  letzterSync   DateTime?
+  letzterFehler String?
+  anzahl        Int       @default(0)
 }

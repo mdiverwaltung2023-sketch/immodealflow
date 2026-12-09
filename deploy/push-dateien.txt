@@ -1,11 +1,18 @@
 # Eine Datei pro Zeile, Pfad relativ zum Projektordner
-backend/src/index.ts
-backend/src/lib/radar.ts
-backend/src/lib/strassenbild.ts
-backend/src/lib/ortsbild.ts
 backend/prisma/schema.prisma
-backend/prisma/migrations/20261209140000_deal_radar_gebiet
-frontend/app/deal-radar
-frontend/app/auctions/ZvgFeed.tsx
-frontend/components/KartenLink.tsx
+backend/prisma/migrations/20261209160000_markt_angebote
+backend/src/lib/markt.ts
+backend/src/lib/radar.ts
+backend/src/lib/szenario.ts
+backend/src/lib/claude.ts
+backend/src/lib/zvg.ts
+backend/src/index.ts
+frontend/lib/szenario.ts
 frontend/components/HausFoto.tsx
+frontend/components/KartenLink.tsx
+frontend/app/auctions/ZvgFeed.tsx
+frontend/app/deal-radar
+backend/prisma/migrations/20261209180000_kalender
+backend/src/lib/kalender.ts
+frontend/app/kalender
+frontend/components/SideNav.tsx

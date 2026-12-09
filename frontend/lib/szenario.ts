@@ -7,6 +7,8 @@
 //
 // Vereinfachungen (in der Oberflaeche benannt):
 //  - Kaufnebenkosten Versteigerung: Grunderwerbsteuer des Landes + ca. 1 % Zuschlagsgebuehr/Grundbuch, keine Makler/Notar.
+//  - Freier Kauf (Kleinanzeigen, ImmoScout24): Grunderwerbsteuer + ca. 2 % Notar/Grundbuch + ggf. Maklerprovision,
+//    keine 4 %-Zinsen; "verkehrswert" ist dort der Angebotspreis, "gebotProzent" der verhandelte Kaufpreis in %.
 //  - Das Bargebot ist ab Zuschlag mit 4 % p. a. zu verzinsen (§ 49 Abs. 2 ZVG), hier 8 Wochen bis zum Verteilungstermin.
 //  - Sanierung wird als Herstellungs-/anschaffungsnaher Aufwand behandelt (Buy & Hold: in die AfA-Basis).
 //  - Steuer privat: Grenzsteuersatz auf den Gewinn (Verkauf innerhalb von 10 Jahren, § 23 EStG);
@@ -19,7 +21,11 @@ export const GREST_SATZ: Record<string, number> = {
 
 export type SteuerModus = "PRIVAT" | "GMBH";
 
+export type Kaufart = "ZVG" | "FREI";
+
 export type Eingaben = {
+  kaufart: Kaufart;            // Zwangsversteigerung oder freier Kauf
+  makler: number;              // Kaeuferprovision als Anteil (freier Kauf), sonst 0
   verkehrswert: number;
   gebotProzent: number;        // Gebot in % vom Verkehrswert
   wohnflaeche: number;         // m²
@@ -53,16 +59,19 @@ export const WOCHEN_BIS_VERTEILUNG = 8;
 export function standardEingaben(p: {
   verkehrswert: number; land: string; wohnflaeche: number; baujahr?: number | null;
   verkaufQm?: number | null; mieteQm?: number | null; sanierungQm?: number | null;
-  steuerModus?: SteuerModus | null; gebotProzent?: number | null;
+  steuerModus?: SteuerModus | null; gebotProzent?: number | null; kaufart?: Kaufart; makler?: number;
 }): Eingaben {
+  const frei = p.kaufart === "FREI";
   const bj = p.baujahr ?? null;
   const afa = bj != null && bj >= 2023 ? 0.03 : bj != null && bj < 1925 ? 0.025 : 0.02;
   return {
+    kaufart: frei ? "FREI" : "ZVG",
+    makler: frei ? p.makler ?? 0 : 0,
     verkehrswert: p.verkehrswert,
-    gebotProzent: p.gebotProzent ?? 70,
+    gebotProzent: p.gebotProzent ?? (frei ? 93 : 70),
     wohnflaeche: Math.max(10, Math.round(p.wohnflaeche || 0)),
     grest: GREST_SATZ[p.land] ?? 0.065,
-    gerichtGrundbuch: 0.01,
+    gerichtGrundbuch: frei ? 0.02 : 0.01,
     sanierungQm: Math.max(0, Math.round(p.sanierungQm ?? 400)),
     sanierungPuffer: 0.15,
     ekQuote: 0.3,
@@ -89,7 +98,8 @@ export function standardEingaben(p: {
 export type Ankauf = {
   gebot: number;
   grest: number;
-  gericht: number;
+  gericht: number;           // ZVG: Zuschlag/Grundbuch, frei: Notar/Grundbuch
+  makler: number;
   zinsen49: number;
   sanierung: number;
   gesamt: number;           // alles bis zum fertig sanierten Objekt
@@ -102,11 +112,16 @@ export function ankauf(e: Eingaben): Ankauf {
   const gebot = Math.round(e.verkehrswert * e.gebotProzent / 100);
   const grest = Math.round(gebot * e.grest);
   const gericht = Math.round(gebot * e.gerichtGrundbuch);
-  const zinsen49 = Math.round(gebot * ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52));
+  const zvg = e.kaufart !== "FREI";
+  const zinsen49 = zvg ? Math.round(gebot * ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52)) : 0;
+  const makler = zvg ? 0 : Math.round(gebot * (e.makler || 0));
   const sanierung = Math.round(e.sanierungQm * e.wohnflaeche * (1 + e.sanierungPuffer));
-  const gesamt = gebot + grest + gericht + zinsen49 + sanierung;
+  const gesamt = gebot + grest + gericht + makler + zinsen49 + sanierung;
   const ek = Math.round(gesamt * e.ekQuote);
-  return { gebot, grest, gericht, zinsen49, sanierung, gesamt, sicherheitsleistung: Math.round(e.verkehrswert * 0.1), ek, darlehen: gesamt - ek };
+  return {
+    gebot, grest, gericht, makler, zinsen49, sanierung, gesamt,
+    sicherheitsleistung: zvg ? Math.round(e.verkehrswert * 0.1) : 0, ek, darlehen: gesamt - ek
+  };
 }
 
 // ── Fix & Flip ───────────────────────────────────────────────────────────────
@@ -145,7 +160,7 @@ export function flip(e: Eingaben): Flip {
   const fix = a.gesamt + haltekosten + finanzierung;
   const breakEvenQm = e.wohnflaeche > 0 ? Math.round(fix / (1 - e.verkaufskosten) / e.wohnflaeche) : 0;
   // Gebot fuer 15 % Marge: Kosten haengen linear vom Gebot ab -> direkt aufloesen
-  const nk = e.grest + e.gerichtGrundbuch + ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52);
+  const nk = e.grest + e.gerichtGrundbuch + (e.kaufart !== "FREI" ? ZINS_49_ZVG * (WOCHEN_BIS_VERTEILUNG / 52) : e.makler || 0);
   const proGebot = (1 + nk) * (1 + (1 - e.ekQuote) * e.zins * (e.dauerMonate / 12));
   const festOhneGebot = a.sanierung + haltekosten + Math.max(0, (1 - e.ekQuote) * a.sanierung - a.sanierung * 0.5) * e.zins * (e.dauerMonate / 12);
   const maxGebotFuerMarge = Math.max(0, Math.round((erloes * (1 - e.verkaufskosten - 0.15) - festOhneGebot) / proGebot));

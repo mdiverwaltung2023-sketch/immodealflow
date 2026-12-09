@@ -52,7 +52,16 @@ function Ortskarte({ id, ort }: { id: string; ort: string }) {
   );
 }
 
-export function HausFoto({ listingId, className = "", hoehe = "h-36" }: { listingId: string; className?: string; hoehe?: string }) {
+function ortAusAdresse(a: string | null | undefined): string {
+  const m = (a ?? "").match(/\b\d{5}\s+([^,]+)(?:,\s*([^,]+))?/);
+  return m ? [m[1]?.trim(), m[2]?.trim()].filter(Boolean).join(" · ") : "";
+}
+
+export function HausFoto({ listingId, className = "", hoehe = "h-36", adresse }: {
+  listingId: string; className?: string; hoehe?: string;
+  /** Adresse des Objekts: fuer den Ortsnamen im Platzhalter, falls das Backend keinen liefert */
+  adresse?: string | null;
+}) {
   const apiFetch = useApiFetch();
   const ref = useRef<HTMLDivElement>(null);
   const [bild, setBild] = useState<Bild | undefined>(bekannt.get(listingId));
@@ -72,10 +81,16 @@ export function HausFoto({ listingId, className = "", hoehe = "h-36" }: { listin
     let weg = false;
     (async () => {
       let b: Bild = { art: "keins", ort: "" };
+      let endgueltig = true;
       try {
         const res = await apiFetch(`/zvg/${listingId}/bild`);
         const j = res.ok ? ((await res.json()) as { art: string; ort: string; url?: string; titel?: string; urheber?: string | null; lizenz?: string | null; quelle?: string }) : null;
-        if (j?.art === "strasse") {
+        if (!j) {
+          // Backend (noch) ohne /bild, z. B. waehrend eines Deploys: direkt die Strassenansicht versuchen
+          endgueltig = false;
+          const f = await apiFetch(`/zvg/${listingId}/foto`).catch(() => null);
+          if (f?.status === 200) b = { art: "strasse", ort: "", url: URL.createObjectURL(await f.blob()) };
+        } else if (j.art === "strasse") {
           const f = await apiFetch(`/zvg/${listingId}/foto`);
           b = f.status === 200 ? { art: "strasse", ort: j.ort, url: URL.createObjectURL(await f.blob()) } : { art: "keins", ort: j.ort };
         } else if (j?.art === "ort" && j.url) {
@@ -84,9 +99,9 @@ export function HausFoto({ listingId, className = "", hoehe = "h-36" }: { listin
           b = { art: "keins", ort: j.ort };
         }
       } catch {
-        /* Platzhalter */
+        endgueltig = false;
       }
-      bekannt.set(listingId, b);
+      if (endgueltig || b.art !== "keins") bekannt.set(listingId, b);
       if (!weg) setBild(b);
     })();
     return () => { weg = true; };
@@ -97,7 +112,7 @@ export function HausFoto({ listingId, className = "", hoehe = "h-36" }: { listin
       {!bild ? (
         <div className="h-full w-full animate-pulse bg-gradient-to-r from-zinc-100 via-zinc-50 to-zinc-100" />
       ) : bild.art === "keins" || kaputt ? (
-        <Ortskarte id={listingId} ort={bild.ort} />
+        <Ortskarte id={listingId} ort={bild.ort || ortAusAdresse(adresse)} />
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -119,11 +119,31 @@ export function parseTermin(s: string): Date | null {
   return berlinZeit(Number(m[3]), mo, Number(m[1]), m[4] ? Number(m[4]) : 9, m[5] ? Number(m[5]) : 0);
 }
 
+// Marco 09.12.2026: "13 €" statt 202.000 € – die alte Regel nahm die erste Zahl, hier die "13" aus dem Datum
+// "13.02.2025". Jetzt zaehlen nur Betraege mit €/EUR. Vorrang hat ein ausdruecklicher Gesamtwert
+// ("Gesamt:", "festgesetzt auf"), sonst werden Einzelwerte mehrerer Grundstuecke addiert.
+const BETRAG = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:€|EUR\b|Euro\b)/gi;
+function zahlAus(roh: string): number {
+  return Number(roh.replace(/\./g, ""));
+}
 export function parseWert(s: string): number | null {
-  const m = s.match(/(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{1,2})?/);
-  if (!m) return null;
-  const n = Number(m[1].replace(/\./g, ""));
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const t = s.replace(/&euro;/g, "€");
+  const gesamt = t.match(/(?:Gesamt(?:wert)?|insgesamt|festgesetzt(?:\s+auf)?|Verkehrswert\s+(?:von|betr(?:ä|ae)gt))\s*:?\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?\s*(?:€|EUR\b|Euro\b)/i);
+  const aufFest = t.match(/auf\s+(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?\s*(?:€|EUR\b|Euro\b)\s*festgesetzt/i);
+  if (aufFest?.[1]) {
+    const n = zahlAus(aufFest[1]);
+    if (n > 0) return n;
+  }
+  if (gesamt?.[1]) {
+    const n = zahlAus(gesamt[1]);
+    if (n > 0) return n;
+  }
+  const betraege = [...t.matchAll(BETRAG)].map((m) => zahlAus(m[1] ?? "")).filter((n) => Number.isFinite(n) && n > 0);
+  if (betraege.length > 1 && /Einzelwert|lfd\.?\s*Nr|BV\s*lfd|Blatt\s+\d/i.test(t)) return betraege.reduce((a, b) => a + b, 0);
+  if (betraege.length >= 1) return betraege[0]!;
+  // Ohne Waehrungsangabe: nur eine alleinstehende Zahl akzeptieren (kein Datum)
+  const nur = t.trim().match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/);
+  return nur?.[1] ? zahlAus(nur[1]) || null : null;
 }
 
 /** Liest die Ergebnisliste des Portals (eine HTML-Tabelle, je Termin mehrere Zeilen). */

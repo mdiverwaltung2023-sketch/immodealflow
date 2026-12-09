@@ -3,14 +3,28 @@
 // Deal-Radar: oeffnet direkt mit den Top-Kandidaten. Vorlieben und neue Suche nur als Knopf.
 
 import { HausFoto } from "@/components/HausFoto";
-import { KartenLink } from "@/components/KartenLink";
+import { Adresse } from "@/components/KartenLink";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
 import { ZvgBekanntmachungDialog } from "@/components/ZvgBekanntmachung";
 import VorliebenDialog from "./VorliebenDialog";
 import { ScoreRing, eur, eurKurz, pct, FARBE } from "./Diagramme";
-import { ARTEN, LAND_KURZ, LAND_NAME, STRATEGIE_TEXT, tageBis, terminText, type Kandidat, type RadarAntwort } from "./typen";
+import {
+  ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, quelleVon, tageBis, terminText, vorTagen,
+  type Kandidat, type QuelleId, type RadarAntwort
+} from "./typen";
+
+const EIDOS_KLEINANZEIGEN = "https://www.infinityeidos.com/kleinanzeigen";
+
+function QuelleBadge({ q }: { q: QuelleId }) {
+  const m = QUELLEN.find((x) => x.id === q)!;
+  return (
+    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold" style={{ background: m.hell, color: m.text }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: m.farbe }} />{m.kurz}
+    </span>
+  );
+}
 
 const SCHRITTE = [
   "Katalog nach Ihren Vorlieben filtern",
@@ -49,9 +63,12 @@ function Kennzahl({ titel, farbe, haupt, neben, gut }: { titel: string; farbe: s
 function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: number; onBekanntmachung: () => void }) {
   const kz = k.kennzahlen;
   const ki = k.ki;
+  const q = quelleVon(k);
+  const zvg = q === "ZVG";
+  const farbe = QUELLEN.find((x) => x.id === q)!.farbe;
   return (
-    <article className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:shadow-md">
-      <HausFoto listingId={k.id} className="-mx-1 -mt-1 mb-3" />
+    <article className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:shadow-md" style={{ borderTop: `3px solid ${farbe}` }}>
+      <HausFoto listingId={k.id} adresse={k.address} className="-mx-1 -mt-1 mb-3" />
       <div className="flex items-start gap-3">
         <div className="relative shrink-0">
           <ScoreRing wert={k.score} />
@@ -59,14 +76,14 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-zinc-900" title={k.objectType}>{k.objectType}</div>
-          <div className="flex min-w-0 items-baseline gap-1.5 text-xs text-zinc-500">
-            <span className="truncate" title={k.address ?? ""}>{k.address ?? k.city ?? `Amtsgericht ${k.court}`}</span>
-            <KartenLink adresse={k.address ?? (k.plz && k.city ? `${k.plz} ${k.city}` : null)} />
-          </div>
+          <Adresse adresse={k.address ?? (k.plz && k.city ? `${k.plz} ${k.city}` : null)} ersatz={zvg ? `Amtsgericht ${k.court}` : null} />
           <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
+            <QuelleBadge q={q} />
             {k.entfernungKm != null ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600">{k.entfernungKm} km</span> : null}
-            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600" title={LAND_NAME[k.land]}>{LAND_KURZ[k.land] ?? k.land}</span>
-            {k.auctionDate ? <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-700">{tageBis(k.auctionDate)}</span> : null}
+            {k.land ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600" title={LAND_NAME[k.land]}>{LAND_KURZ[k.land] ?? k.land}</span> : null}
+            {zvg && k.auctionDate ? <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-700">Termin {tageBis(k.auctionDate)}</span> : null}
+            {!zvg && k.eingang ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600">gefunden {vorTagen(k.eingang)}</span> : null}
+            {k.kontakt === "gesendet" ? <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">angeschrieben</span> : null}
             {ki && ki.strategie !== "KEINE" ? (
               <span className="rounded px-1.5 py-0.5 font-medium" style={{ background: ki.strategie === "HOLD" ? "#eef2ff" : "#fffbeb", color: ki.strategie === "HOLD" ? FARBE.hold : "#b45309" }}>
                 KI: {STRATEGIE_TEXT[ki.strategie]}
@@ -78,8 +95,11 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-x-3 text-xs">
-        <div><span className="text-zinc-400">Verkehrswert</span><div className="font-semibold tabular-nums text-zinc-900">{k.marketValue ? eur(k.marketValue) : "–"}</div></div>
-        <div><span className="text-zinc-400">Gebot (70 %)</span><div className="font-semibold tabular-nums text-zinc-900">{kz ? eur(kz.gebot) : k.marketValue ? eur(k.marketValue * 0.7) : "–"}</div></div>
+        <div><span className="text-zinc-400">{zvg ? "Verkehrswert" : "Angebotspreis"}</span><div className="font-semibold tabular-nums text-zinc-900">{k.marketValue ? eur(k.marketValue) : "–"}</div></div>
+        <div>
+          <span className="text-zinc-400">{zvg ? "Gebot (70 %)" : `Kaufpreis (${q === "IMMOSCOUT24" ? "95" : "93"} %)`}</span>
+          <div className="font-semibold tabular-nums text-zinc-900">{kz ? eur(kz.gebot) : k.marketValue ? eur(k.marketValue * (zvg ? 0.7 : q === "IMMOSCOUT24" ? 0.95 : 0.93)) : "–"}</div>
+        </div>
       </div>
 
       {kz ? (
@@ -102,8 +122,15 @@ function KandidatKarte({ k, rang, onBekanntmachung }: { k: Kandidat; rang: numbe
         <Link href={`/deal-radar/${k.id}`} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
           Szenarien analysieren
         </Link>
-        <button type="button" onClick={onBekanntmachung} className="text-xs text-indigo-600 hover:underline">Bekanntmachung</button>
-        {k.auctionDate ? <span className="ml-auto text-[10px] text-zinc-400">{terminText(k.auctionDate)}</span> : null}
+        {zvg ? (
+          <button type="button" onClick={onBekanntmachung} className="text-xs text-indigo-600 hover:underline">Bekanntmachung</button>
+        ) : k.url ? (
+          <a href={k.url} target="_blank" rel="noopener noreferrer" className="text-xs hover:underline" style={{ color: farbe }}>Anzeige öffnen ↗</a>
+        ) : null}
+        {q === "KLEINANZEIGEN" && k.kontakt !== "gesendet" ? (
+          <a href={EIDOS_KLEINANZEIGEN} target="_blank" rel="noopener noreferrer" className="text-xs text-zinc-500 hover:underline" title="Fertige Erstnachricht in der Eidos-Wochenliste">Nachricht in Eidos</a>
+        ) : null}
+        {zvg && k.auctionDate ? <span className="ml-auto text-[10px] text-zinc-400">{terminText(k.auctionDate)}</span> : null}
       </div>
     </article>
   );
@@ -117,6 +144,25 @@ export default function RadarDashboard() {
   const [offen, setOffen] = useState<Kandidat | null>(null);
   const [alle, setAlle] = useState(false);
   const [schritt, setSchritt] = useState(0);
+  const [reiter, setReiter] = useState<"ALLE" | QuelleId>("ALLE");
+  const [holtMarkt, setHoltMarkt] = useState(false);
+  const [marktInfo, setMarktInfo] = useState<string | null>(null);
+
+  async function marktHolen() {
+    setHoltMarkt(true);
+    setMarktInfo(null);
+    try {
+      const res = await apiFetch("/radar/markt/sync", { method: "POST" });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; gelesen?: number; neu?: number };
+      if (!res.ok) throw new Error(j.error || `Abruf fehlgeschlagen (${res.status})`);
+      setMarktInfo(`${j.gelesen ?? 0} Anzeigen von Eidos geholt, ${j.neu ?? 0} neu. Für die Bewertung „Neu suchen".`);
+      void laden();
+    } catch (e) {
+      setMarktInfo(e instanceof Error ? e.message : "Abruf fehlgeschlagen");
+    } finally {
+      setHoltMarkt(false);
+    }
+  }
 
   const laden = useCallback(async () => {
     try {
@@ -157,7 +203,12 @@ export default function RadarDashboard() {
 
   const v = daten.vorlieben.wirksam;
   const erg = daten.ergebnis;
-  const kandidaten = (erg?.kandidaten ?? []).filter((k) => k.score > 0);
+  const alleKandidaten = (erg?.kandidaten ?? []).filter((k) => k.score > 0);
+  const kandidaten = reiter === "ALLE" ? alleKandidaten : alleKandidaten.filter((k) => quelleVon(k) === reiter);
+  const markt = daten.quellen?.markt ?? null;
+  const sichtbareQuellen = QUELLEN.filter((q) => q.id === "ZVG" || !!markt);
+  const anzahlIn = (q: QuelleId) => alleKandidaten.filter((k) => quelleVon(k) === q).length;
+  const katalogIn = (q: QuelleId) => (q === "ZVG" ? daten.quellen?.ZVG.aktiv ?? 0 : markt?.quellen[q]?.aktiv ?? 0);
   const top = kandidaten.slice(0, 6);
   const rest = kandidaten.slice(6);
   const laeuft = daten.status === "laeuft";
@@ -213,6 +264,83 @@ export default function RadarDashboard() {
         </div>
       </div>
 
+      {/* Quellen-Reiter: was gehoert wozu */}
+      {sichtbareQuellen.length > 1 ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setReiter("ALLE")}
+              className={`rounded-xl border px-3 py-2 text-left text-sm transition ${reiter === "ALLE" ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300"}`}>
+              <div className="font-semibold">Alle Quellen</div>
+              <div className={`text-[11px] ${reiter === "ALLE" ? "text-zinc-300" : "text-zinc-500"}`}>{alleKandidaten.length} Kandidaten</div>
+            </button>
+            {sichtbareQuellen.map((q) => {
+              const an = reiter === q.id;
+              return (
+                <button key={q.id} type="button" onClick={() => setReiter(q.id)}
+                  className="rounded-xl border px-3 py-2 text-left text-sm transition hover:shadow-sm"
+                  style={an ? { borderColor: q.farbe, background: q.hell } : { borderColor: "#e4e4e7", background: "#fff" }}>
+                  <div className="flex items-center gap-1.5 font-semibold" style={{ color: an ? q.text : "#3f3f46" }}>
+                    <span className="h-2 w-2 rounded-full" style={{ background: q.farbe }} />{q.name}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">{anzahlIn(q.id)} Kandidaten · {katalogIn(q.id).toLocaleString("de-DE")} im Katalog</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {reiter !== "ALLE" ? (() => {
+            const q = QUELLEN.find((x) => x.id === reiter)!;
+            const st = reiter !== "ZVG" ? markt?.quellen[reiter as "KLEINANZEIGEN" | "IMMOSCOUT24"] : null;
+            const leer = reiter !== "ZVG" && (st?.aktiv ?? 0) === 0;
+            return (
+              <div className="rounded-2xl border p-4" style={{ borderColor: q.farbe + "55", background: q.hell }}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 max-w-2xl">
+                    <div className="text-sm font-semibold" style={{ color: q.text }}>{q.name}</div>
+                    <p className="mt-0.5 text-xs text-zinc-700">{q.woher}</p>
+                    <ul className="mt-2 grid gap-x-4 gap-y-0.5 text-[11px] text-zinc-600 sm:grid-cols-2">
+                      {q.funktionen.map((f) => <li key={f}>✓ {f}</li>)}
+                    </ul>
+                  </div>
+                  <div className="shrink-0 text-right text-xs text-zinc-600">
+                    {reiter === "ZVG" ? (
+                      <>
+                        <div><b className="text-zinc-900">{(daten.quellen?.ZVG.aktiv ?? 0).toLocaleString("de-DE")}</b> kommende Termine</div>
+                        {daten.quellen?.ZVG.stand ? <div>Abruf {new Date(daten.quellen.ZVG.stand).toLocaleDateString("de-DE")}</div> : null}
+                        <Link href="/auctions" className="mt-1 inline-block hover:underline" style={{ color: q.text }}>Zum Versteigerungskatalog →</Link>
+                      </>
+                    ) : (
+                      <>
+                        <div><b className="text-zinc-900">{st?.aktiv ?? 0}</b> Anzeigen der letzten 45 Tage</div>
+                        <div>{st?.letzterEingang ? `letzter Treffer ${vorTagen(st.letzterEingang)}` : "noch keine Treffer-Mail"}</div>
+                        {st?.mailsOhneTreffer ? <div className="text-amber-700">{st.mailsOhneTreffer} Mail(s) ohne erkannte Anzeige</div> : null}
+                        <button type="button" onClick={marktHolen} disabled={holtMarkt}
+                          className="mt-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60" style={{ background: q.farbe }}>
+                          {holtMarkt ? "holt …" : "Jetzt von Eidos holen"}
+                        </button>
+                        {reiter === "KLEINANZEIGEN" ? (
+                          <div className="mt-1"><a href={EIDOS_KLEINANZEIGEN} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: q.text }}>Erstnachrichten in Eidos ↗</a></div>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                </div>
+                {marktInfo && reiter !== "ZVG" ? <div className="mt-2 text-xs text-zinc-700">{marktInfo}</div> : null}
+                {markt?.abrufFehler && reiter !== "ZVG" ? <div className="mt-2 text-xs text-rose-700">Letzter Abruf von Eidos fehlgeschlagen: {markt.abrufFehler}</div> : null}
+                {leer ? (
+                  <div className="mt-3 rounded-xl border border-dashed bg-white/70 p-3 text-xs text-zinc-700" style={{ borderColor: q.farbe + "88" }}>
+                    <b>So kommen Anzeigen hier an:</b>{" "}
+                    {reiter === "KLEINANZEIGEN"
+                      ? "Bei Kleinanzeigen mit dem Konto dahm@infinityeidos.com eine Suche speichern (z. B. Häuser kaufen, Anbieter „Privat“, Umkreis, Preisspanne) und die E-Mail-Benachrichtigung einschalten. Eidos liest die Treffer-Mails, Oikos holt sie alle 2 Stunden."
+                      : "Bei ImmoScout24 mit der Adresse dahm@infinityeidos.com einen Suchauftrag anlegen (Kaufen, Objektart, Umkreis, Preis) und die E-Mail-Benachrichtigung einschalten. Die erste Treffer-Mail bitte an Claude weitergeben – das Mail-Format ist noch an keiner echten Mail geprüft."}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })() : null}
+        </div>
+      ) : null}
+
       {fehler ? <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{fehler}</div> : null}
       {daten.status === "fehler" && daten.fehler ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">Die letzte Suche ist fehlgeschlagen: {daten.fehler}</div>
@@ -235,11 +363,11 @@ export default function RadarDashboard() {
       {erg ? (
         <>
           {/* Trichter */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-3 sm:grid-cols-4 ${reiter !== "ALLE" ? "hidden" : ""}`}>
             {[
-              ["Termine bundesweit", erg.geprueft.katalog],
+              [markt ? "Termine und Anzeigen" : "Termine bundesweit", erg.geprueft.katalog],
               ["passen zu Ihren Vorlieben", erg.geprueft.nachFilter],
-              ["Bekanntmachungen gelesen", erg.geprueft.gelesen],
+              [markt ? "genauer angesehen" : "Bekanntmachungen gelesen", erg.geprueft.gelesen],
               ["von der KI bewertet", erg.geprueft.bewertet]
             ].map(([t, n], i) => (
               <div key={t as string} className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -260,13 +388,14 @@ export default function RadarDashboard() {
 
           {top.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
-              Zu Ihren Vorlieben steht gerade kein passender Termin an. Größerer Umkreis oder weitere Preisspanne?
+              {reiter === "ALLE" ? "Zu Ihren Vorlieben passt gerade kein Objekt." : `In „${QUELLEN.find((q) => q.id === reiter)?.name}“ passt beim letzten Suchlauf nichts zu Ihren Vorlieben.`}{" "}
+              Größerer Umkreis oder weitere Preisspanne?
               <div className="mt-3"><button type="button" onClick={() => setDialog(true)} className="text-indigo-600 underline">Vorlieben anpassen</button></div>
             </div>
           ) : (
             <div>
               <div className="mb-3 flex items-baseline justify-between">
-                <div className="text-lg font-semibold text-zinc-900">Ihre Top-Kandidaten</div>
+                <div className="text-lg font-semibold text-zinc-900">Ihre Top-Kandidaten{reiter !== "ALLE" ? ` · ${QUELLEN.find((q) => q.id === reiter)?.name}` : ""}</div>
                 <div className="text-xs text-zinc-400">Stand {new Date(erg.stand).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</div>
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -285,19 +414,20 @@ export default function RadarDashboard() {
                 <div className="overflow-x-auto border-t border-zinc-100">
                   <table className="w-full min-w-[760px] text-left text-xs">
                     <thead className="bg-zinc-50 text-zinc-500">
-                      <tr>{["Punkte", "Objekt", "Ort", "km", "Verkehrswert", "Flip-Gewinn", "Hold brutto", "Termin", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
+                      <tr>{["Punkte", "Quelle", "Objekt", "Ort", "km", "Preis/VW", "Flip-Gewinn", "Hold brutto", "Termin/neu", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 text-zinc-700">
                       {rest.map((k) => (
                         <tr key={k.id} className="hover:bg-zinc-50">
                           <td className="px-3 py-2 font-semibold tabular-nums">{k.score}</td>
+                          <td className="px-3 py-2"><QuelleBadge q={quelleVon(k)} /></td>
                           <td className="max-w-[200px] truncate px-3 py-2" title={k.objectType}>{k.objectType}</td>
-                          <td className="max-w-[200px] truncate px-3 py-2">{k.city ?? k.court}</td>
+                          <td className="max-w-[200px] truncate px-3 py-2">{k.city ?? (k.court || "–")}</td>
                           <td className="px-3 py-2 tabular-nums">{k.entfernungKm ?? LAND_KURZ[k.land] ?? "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.marketValue ? eur(k.marketValue) : "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? eurKurz(k.kennzahlen.flipGewinn) : "–"}</td>
                           <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? pct(k.kennzahlen.holdBrutto) : "–"}</td>
-                          <td className="whitespace-nowrap px-3 py-2">{k.auctionDate ? tageBis(k.auctionDate) : "–"}</td>
+                          <td className="whitespace-nowrap px-3 py-2">{k.auctionDate ? tageBis(k.auctionDate) : k.eingang ? vorTagen(k.eingang) : "–"}</td>
                           <td className="px-3 py-2"><Link href={`/deal-radar/${k.id}`} className="text-indigo-600 hover:underline">Szenarien</Link></td>
                         </tr>
                       ))}

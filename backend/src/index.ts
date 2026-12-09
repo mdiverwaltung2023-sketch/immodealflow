@@ -38,9 +38,11 @@ import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
 import { GRUPPE_ZU_ASSET, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
+import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt } from "./lib/markt.js";
 import { plzBekannt } from "./lib/geo.js";
 import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
 import { ortAusAdresse, ortsbild } from "./lib/ortsbild.js";
+import { registerKalender, startKalenderScheduler } from "./lib/kalender.js";
 import type { AssetType } from "@prisma/client";
 import { verifyToken } from "@clerk/backend";
 import {
@@ -1162,7 +1164,15 @@ app.get("/zvg", async (req, res) => {
 // GET /zvg/:id/bild – welches Bild zeigt die App? Strassenansicht, sonst Ortsfoto (Stadtteil/Stadt), sonst Platzhalter.
 app.get("/zvg/:id/bild", async (req, res) => {
   const z = await prisma.zvgListing.findUnique({ where: { id: req.params.id }, select: { address: true, city: true, plz: true } });
-  if (!z) return res.status(404).json({ error: "Termin nicht gefunden" });
+  if (!z) {
+    // Angebote von Kleinanzeigen/ImmoScout24: keine Hausadresse bekannt -> Ortsfoto
+    const m = await prisma.marktAngebot.findUnique({ where: { id: req.params.id }, select: { stadt: true, ort: true, plz: true } });
+    if (!m) return res.status(404).json({ error: "Objekt nicht gefunden" });
+    res.setHeader("Cache-Control", "private, max-age=86400");
+    const ortText = m.stadt ?? m.ort ?? m.plz ?? "";
+    const mb = m.stadt ? await ortsbild(m.stadt, null).catch(() => null) : null;
+    return res.json(mb ? { art: "ort", ort: ortText, ...mb } : { art: "keins", ort: ortText });
+  }
   const { stadt, stadtteil } = ortAusAdresse(z.address, z.city);
   const ortText = [stadt, stadtteil].filter(Boolean).join(" · ") || (z.plz ?? "");
   res.setHeader("Cache-Control", "private, max-age=86400");
@@ -1334,12 +1344,20 @@ app.get("/radar", async (req, res) => {
   let status = r?.status ?? "leer";
   // Lauf haengt (z. B. Neustart des Servers mitten im Lauf)
   if (status === "laeuft" && !radarLaeuft(userId)) status = r?.ergebnis ? "fertig" : "leer";
+  const markt = (await marktErlaubt(userId)) ? await marktStatus() : null;
+  const zvgKatalog = await prisma.zvgListing.count({ where: { active: true, auctionDate: { gte: new Date() } } });
+  const zvgStand = await prisma.zvgListing.aggregate({ _max: { lastSeenAt: true } });
   return res.json({
     status,
     fehler: r?.fehler ?? null,
     ergebnis: r?.ergebnis ?? null,
     aktualisiert: r?.updatedAt?.toISOString() ?? null,
-    vorlieben: vl
+    vorlieben: vl,
+    // Stand je Quelle fuer die Reiter (Marktquellen nur fuer das Konto mit den gespeicherten Suchen)
+    quellen: {
+      ZVG: { aktiv: zvgKatalog, stand: zvgStand._max.lastSeenAt?.toISOString() ?? null },
+      markt
+    }
   });
 });
 
@@ -1392,6 +1410,41 @@ app.put("/radar/vorlieben", async (req, res) => {
   const userId = req.userId!;
   await prisma.investorProfile.upsert({ where: { userId }, update: daten, create: { userId, ...daten } });
   return res.json({ vorlieben: await radarVorlieben(userId) });
+});
+
+// POST /radar/markt/sync – Kleinanzeigen/ImmoScout24-Funde sofort von Eidos holen (sonst alle 2 Stunden)
+app.post("/radar/markt/sync", async (req, res) => {
+  if (!(await marktErlaubt(req.userId!))) return res.status(403).json({ error: "Nur für das Konto mit den gespeicherten Suchen" });
+  try {
+    return res.json(await syncMarkt());
+  } catch (e) {
+    return res.status(502).json({ error: e instanceof Error ? e.message : "Abruf fehlgeschlagen" });
+  }
+});
+
+// POST /radar/markt/:id/uebernehmen – Anzeige in die eigenen Deals (freier Kauf)
+app.post("/radar/markt/:id/uebernehmen", async (req, res) => {
+  const userId = req.userId!;
+  if (!(await marktErlaubt(userId))) return res.status(403).json({ error: "Kein Zugriff" });
+  const m = await prisma.marktAngebot.findUnique({ where: { id: req.params.id } });
+  if (!m) return res.status(404).json({ error: "Angebot nicht gefunden" });
+  const s = await prisma.zvgSzenario.findUnique({ where: { userId_zvgListingId: { userId, zvgListingId: m.id } } });
+  const ki = (s?.ki ?? null) as { wohnflaeche_qm?: number; miete_qm?: number } | null;
+  const flaeche = m.wohnflaeche ?? (ki?.wohnflaeche_qm ? Math.round(ki.wohnflaeche_qm) : 80);
+  const property = await prisma.property.create({
+    data: {
+      title: m.titel.slice(0, 190),
+      price: m.preis ?? 0,
+      rent: ki?.miete_qm ? Math.round(ki.miete_qm * flaeche) : 0,
+      location: m.ort ?? m.stadt ?? "",
+      size: flaeche,
+      dealType: "FREE_SALE",
+      ownerId: userId,
+      notes: { create: { body: `Quelle: ${m.quelle === "IMMOSCOUT24" ? "ImmoScout24" : "Kleinanzeigen"} – ${m.url}${ki?.miete_qm ? `\nKaltmiete geschätzt (KI): ${ki.miete_qm} €/m²` : ""}` } }
+    },
+    select: { id: true }
+  });
+  return res.status(201).json({ propertyId: property.id });
 });
 
 // GET /radar/szenario/:listingId – Daten fuer das Szenario-Studio (holt Bekanntmachung/KI-Schaetzung bei Bedarf)
@@ -7971,8 +8024,12 @@ app.get("/me/trust-score", async (req, res) => {
   return res.json({ ...result, hasProfile: input.hasProfile, tips: trustTips(input) });
 });
 
+registerKalender(app);
+
 const port = Number(process.env.PORT ?? 4000);
 startZvgScheduler();
+startMarktScheduler();
+startKalenderScheduler();
 app.listen(port, () => {
   console.log("DealFlow AI API listening on http://localhost:" + port);
 });

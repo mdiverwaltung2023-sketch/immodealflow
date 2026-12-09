@@ -52,9 +52,14 @@ export type Kennzahlen = {
   holdIrr: number | null;
   sanierung: number;
 };
+export type QuelleId = "ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24";
 export type Kandidat = {
   id: string;
-  zvgId: string;
+  quelle?: QuelleId;           // fehlt bei Laeufen vor dem 09.12.2026 = ZVG
+  url?: string | null;
+  eingang?: string | null;
+  kontakt?: string | null;     // Kleinanzeigen: neu | gesendet | uebersprungen (aus Eidos)
+  zvgId: string | null;
   land: string;
   court: string;
   caseNumber: string | null;
@@ -80,10 +85,22 @@ export type RadarAntwort = {
     stand: string;
     vorlieben: Vorlieben;
     geprueft: { katalog: number; nachFilter: number; gelesen: number; bewertet: number };
+    jeQuelle?: Record<QuelleId, { katalog: number; nachFilter: number }>;
     hinweis: string;
     kiFehler: string | null;
     kandidaten: Kandidat[];
   } | null;
+  quellen?: {
+    ZVG: { aktiv: number; stand: string | null };
+    markt: null | {
+      eingerichtet: boolean;
+      abrufAm: string | null;
+      abrufFehler: string | null;
+      quellen: Record<"KLEINANZEIGEN" | "IMMOSCOUT24", {
+        aktiv: number; letzterEingang: string | null; letzteSuche: string | null; erkanntLetzteMail: number | null; mailsOhneTreffer: number;
+      }>;
+    };
+  };
   vorlieben: {
     gespeichert: Partial<Vorlieben>;
     vorschlag: Partial<Vorlieben>;
@@ -121,4 +138,33 @@ export function terminText(iso: string) {
   return new Date(iso).toLocaleString("de-DE", {
     timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
   });
+}
+
+// ── Quellen: was gehoert wozu ────────────────────────────────────────────────
+export const QUELLEN: {
+  id: QuelleId; name: string; kurz: string; farbe: string; hell: string; text: string;
+  woher: string; funktionen: string[];
+}[] = [
+  {
+    id: "ZVG", name: "Zwangsversteigerungen", kurz: "Versteigerung", farbe: "#4f46e5", hell: "#eef2ff", text: "#3730a3",
+    woher: "Amtliche Termine aller Amtsgerichte (zvg-portal.de), täglich automatisch abgerufen – bundesweit.",
+    funktionen: ["Verkehrswert und Wertgrenzen 5/10 · 7/10", "Bekanntmachung und Gutachten lesen", "Gebot, Sicherheitsleistung, 4 % Zinsen bis zum Verteilungstermin", "Straßenansicht"]
+  },
+  {
+    id: "KLEINANZEIGEN", name: "Kleinanzeigen privat", kurz: "Kleinanzeigen", farbe: "#16a34a", hell: "#f0fdf4", text: "#166534",
+    woher: "Ihre gespeicherten Suchen bei Kleinanzeigen schicken Treffer per Mail an dahm@infinityeidos.com; Eidos liest sie, Oikos holt sie alle 2 Stunden.",
+    funktionen: ["Privatverkauf: kein Makler, Preis verhandelbar (gerechnet mit 93 %)", "Erstnachricht an den Verkäufer in der Eidos-Wochenliste", "Kontaktstand aus Eidos (angeschrieben / offen)", "Frische zählt: neue Anzeigen weiter oben"]
+  },
+  {
+    id: "IMMOSCOUT24", name: "ImmoScout24", kurz: "ImmoScout24", farbe: "#ea580c", hell: "#fff7ed", text: "#9a3412",
+    woher: "Ihre Suchaufträge bei ImmoScout24 schicken Treffer per Mail an dieselbe Adresse; Eidos liest sie, Oikos holt sie alle 2 Stunden.",
+    funktionen: ["Meist über Makler: 3,57 % Käuferprovision eingerechnet", "Kaufpreis gerechnet mit 95 % des Angebots", "Anzeige direkt bei ImmoScout24 öffnen", "Keine automatische Nachricht – Kontakt über das Portal"]
+  }
+];
+export function quelleVon(k: { quelle?: QuelleId }): QuelleId {
+  return k.quelle ?? "ZVG";
+}
+export function vorTagen(iso: string) {
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return d <= 0 ? "heute" : d === 1 ? "gestern" : `vor ${d} Tagen`;
 }

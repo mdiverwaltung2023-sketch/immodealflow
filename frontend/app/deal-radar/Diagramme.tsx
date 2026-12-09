@@ -287,8 +287,9 @@ export function Heatmap({ zeilen, spalten, werte, markZeile, markSpalte, onWaehl
 
 // ── Gebots-Leiste: Wertgrenzen und eigene Grenzen auf einer Skala ────────────
 
-export function GebotsLeiste({ verkehrswert, marken }: {
+export function GebotsLeiste({ verkehrswert, marken, zonen = true }: {
   verkehrswert: number;
+  zonen?: boolean;   // 5/10- und 7/10-Felder nur bei Zwangsversteigerungen
   marken: { label: string; wert: number; farbe: string; oben?: boolean }[];
 }) {
   // Wertgrenzen (oben) als Striche mit Text; eigene Grenzen als Punkte auf der Leiste + Legende darunter
@@ -302,9 +303,11 @@ export function GebotsLeiste({ verkehrswert, marken }: {
   return (
     <div>
       <svg viewBox={`0 0 ${B} ${H}`} className="w-full" role="img" aria-label="Gebot im Verhältnis zu den Wertgrenzen">
-        <rect x={L} y={Y - 6} width={x(verkehrswert * 0.5) - L} height={12} rx={6} fill="#ffe4e6" />
-        <rect x={x(verkehrswert * 0.5)} y={Y - 6} width={x(verkehrswert * 0.7) - x(verkehrswert * 0.5)} height={12} fill="#fef3c7" />
-        <rect x={x(verkehrswert * 0.7)} y={Y - 6} width={B - R - x(verkehrswert * 0.7)} height={12} rx={6} fill="#d1fae5" />
+        {zonen ? <>
+          <rect x={L} y={Y - 6} width={x(verkehrswert * 0.5) - L} height={12} rx={6} fill="#ffe4e6" />
+          <rect x={x(verkehrswert * 0.5)} y={Y - 6} width={x(verkehrswert * 0.7) - x(verkehrswert * 0.5)} height={12} fill="#fef3c7" />
+          <rect x={x(verkehrswert * 0.7)} y={Y - 6} width={B - R - x(verkehrswert * 0.7)} height={12} rx={6} fill="#d1fae5" />
+        </> : <rect x={L} y={Y - 6} width={B - L - R} height={12} rx={6} fill="#f4f4f5" />}
         {oben.map((m) => (
           <g key={m.label}>
             <line x1={x(m.wert)} x2={x(m.wert)} y1={Y - 13} y2={Y + 6} stroke={m.farbe} strokeWidth={2} />
@@ -312,9 +315,9 @@ export function GebotsLeiste({ verkehrswert, marken }: {
           </g>
         ))}
         {/* Ihr Gebot als Ring (unten), die anderen Punkte darueber – so bleibt jeder sichtbar */}
-        {[...punkte].sort((a, b) => (a.label === "Ihr Gebot" ? -1 : b.label === "Ihr Gebot" ? 1 : 0)).map((m) => (
-          <circle key={m.label} cx={x(m.wert)} cy={Y} r={m.label === "Ihr Gebot" ? 9 : 5} fill={m.label === "Ihr Gebot" ? "#fff" : m.farbe}
-            stroke={m.label === "Ihr Gebot" ? m.farbe : "#fff"} strokeWidth={m.label === "Ihr Gebot" ? 3 : 1.5}>
+        {[...punkte].sort((a, b) => (a.label.startsWith("Ihr ") ? -1 : b.label.startsWith("Ihr ") ? 1 : 0)).map((m) => (
+          <circle key={m.label} cx={x(m.wert)} cy={Y} r={m.label.startsWith("Ihr ") ? 9 : 5} fill={m.label.startsWith("Ihr ") ? "#fff" : m.farbe}
+            stroke={m.label.startsWith("Ihr ") ? m.farbe : "#fff"} strokeWidth={m.label.startsWith("Ihr ") ? 3 : 1.5}>
             <title>{`${m.label}: ${eur(m.wert)}`}</title>
           </circle>
         ))}
@@ -322,9 +325,9 @@ export function GebotsLeiste({ verkehrswert, marken }: {
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
         {punkte.map((m) => (
           <span key={m.label} className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full" style={m.label === "Ihr Gebot" ? { border: `2.5px solid ${m.farbe}` } : { background: m.farbe }} />
+            <span className="h-2.5 w-2.5 rounded-full" style={m.label.startsWith("Ihr ") ? { border: `2.5px solid ${m.farbe}` } : { background: m.farbe }} />
             <span className="font-semibold" style={{ color: m.farbe === "#18181b" ? undefined : m.farbe }}>{m.label}</span>
-            <span className="tabular-nums">{eur(m.wert)} · {Math.round((m.wert / (verkehrswert || 1)) * 100)} % VW</span>
+            <span className="tabular-nums">{eur(m.wert)} · {Math.round((m.wert / (verkehrswert || 1)) * 100)} % {zonen ? "VW" : "Angebot"}</span>
           </span>
         ))}
       </div>

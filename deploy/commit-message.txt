@@ -1,1 +1,16 @@
-Deal-Radar/Versteigerungen: Suchgebiet waehlbar (Umkreis, Bundeslaender, bundesweit; Migration 20261209140000_deal_radar_gebiet), Karten-Link an jeder Adresse, Objektbild mit Ausweichkette: Strassenansicht (Google Street View, Tageslimit) -> Ortsfoto Stadtteil/Stadt (Wikidata P18 / Wikimedia Commons mit Urheber und Lizenz) -> gestaltete Ortskarte.
+Kalender: alle wichtigen Termine an einem Ort, mit Google-Kalender-Synchronisierung
+
+- Neue Seite /kalender (Monatsansicht, Agenda, Tagesdetails, Countdown zur naechsten Versteigerung, Filter je Terminart)
+- Versteigerungstermine erscheinen automatisch fuer eigene Deals (Objekt uebernommen, nicht abgelehnt), mit Verkehrswert und Bietlimit
+- Ziel-Notartermine aus der Verkaufsabwicklung, eigene Termine (Besichtigung, Notar, Bank, Handwerker, Sonstiges)
+- Google: eigener Kalender "Infinity Oikos" (Scope calendar.app.created), Abgleich nach jeder Aenderung und alle 15 Min.
+- Migration 20261209180000_kalender (KalenderTermin, GoogleKalender), Menuepunkt Kalender
+
+Ausserdem noch nicht gepushte Deal-Radar-Aenderungen von heute Vormittag:
+- Angebote aus Eidos-Suchauftraegen (alle 2 Std.), Tabelle MarktAngebot
+- Reiter je Quelle mit eigenen Funktionen, KI-Auswahl ueber alle Quellen
+- Szenario-Studio fuer freien Kauf (Kaufpreis, Notar 2 %, Makleranteil, ohne Paragraf 49)
+- Ortsfoto fuer Angebote ohne Hausadresse
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01DyCnSMrZYiNUH9NWheDeds

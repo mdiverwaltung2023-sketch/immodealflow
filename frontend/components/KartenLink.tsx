@@ -24,3 +24,28 @@ export function KartenLink({ adresse, className = "" }: { adresse: string | null
     </a>
   );
 }
+
+/** "Marktstr. 39, August-Thyssen-Straße, 47179 Duisburg, Marxloh" -> Strasse + "47179 Duisburg · Marxloh" */
+export function adressTeile(adresse: string | null | undefined): { strasse: string | null; ort: string | null } {
+  if (!adresse) return { strasse: null, ort: null };
+  const m = adresse.match(/\b(\d{5})\s+(.+)$/);
+  if (!m || m.index == null) return { strasse: adresse, ort: null };
+  const strasse = adresse.slice(0, m.index).replace(/[,\s]+$/, "").trim() || null;
+  const ort = `${m[1]} ${m[2].split(",").map((x) => x.trim()).filter(Boolean).join(" · ")}`;
+  return { strasse, ort };
+}
+
+/** Zwei Zeilen: Strasse (darf gekuerzt werden), darunter Ort immer vollstaendig + Karten-Link. */
+export function Adresse({ adresse, ersatz, className = "" }: { adresse: string | null | undefined; ersatz?: string | null; className?: string }) {
+  const { strasse, ort } = adressTeile(adresse);
+  if (!strasse && !ort) return ersatz ? <div className={`text-xs text-zinc-500 ${className}`}>{ersatz}</div> : null;
+  return (
+    <div className={`min-w-0 text-xs text-zinc-500 ${className}`}>
+      {strasse ? <div className="truncate" title={adresse ?? ""}>{strasse}</div> : null}
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        {ort ? <span className="font-medium text-zinc-700">{ort}</span> : null}
+        <KartenLink adresse={adresse} />
+      </div>
+    </div>
+  );
+}
