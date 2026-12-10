@@ -16,7 +16,31 @@ export type Vorlieben = {
   eigenkapital: number | null;
   steuerModus: "PRIVAT" | "GMBH";
   ohneTeilung: boolean;
+  regeln?: Regeln;
 };
+// Feste Regeln: harte Filter je Portal oder (gleich) ein Satz fuer alle. Leeres Feld = Regel aus.
+export type RegelSatz = {
+  minPreis?: number | null;
+  maxPreis?: number | null;
+  arten?: string[];
+  minWohnflaeche?: number | null;
+  maxWohnflaeche?: number | null;
+  maxEinsatz?: number | null;
+  minGewinn?: number | null;
+  maxEinsatzAnteil?: number | null;
+  minVerkaufQm?: number | null;
+  maxSanierungQm?: number | null;
+};
+export type Regeln = { gleich: boolean; alle: RegelSatz; ZVG: RegelSatz; KLEINANZEIGEN: RegelSatz; IMMOSCOUT24: RegelSatz };
+export const REGELN_LEER: Regeln = { gleich: true, alle: {}, ZVG: {}, KLEINANZEIGEN: {}, IMMOSCOUT24: {} };
+// Vorlage "Fix & Flip mit kleinem Kapital": kleine Wohnung, nur Innensanierung, Einsatz hoechstens 75 % des Verkaufspreises
+export const REGEL_VORLAGE_FLIP: RegelSatz = {
+  arten: ["wohnung"], minWohnflaeche: 45, maxWohnflaeche: 65, maxEinsatz: 85000, minGewinn: 15000,
+  maxEinsatzAnteil: 75, minVerkaufQm: 1600, maxSanierungQm: 500
+};
+export function regelAktiv(r: RegelSatz | undefined): boolean {
+  return !!r && Object.values(r).some((x) => (Array.isArray(x) ? x.length > 0 : x != null));
+}
 export type KiKandidat = {
   id: string;
   eignung: number;
@@ -51,6 +75,9 @@ export type Kennzahlen = {
   holdCashflowMonat: number;
   holdIrr: number | null;
   sanierung: number;
+  einsatz?: number;
+  erloes?: number;
+  flipGewinnVorSteuer?: number;
 };
 export type QuelleId = "ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24";
 export type Kandidat = {
@@ -86,7 +113,7 @@ export type RadarAntwort = {
     stand: string;
     vorlieben: Vorlieben;
     geprueft: { katalog: number; nachFilter: number; gelesen: number; bewertet: number };
-    jeQuelle?: Record<QuelleId, { katalog: number; nachFilter: number }>;
+    jeQuelle?: Record<QuelleId, { katalog: number; nachFilter: number; regeln?: number }>;
     hinweis: string;
     kiFehler: string | null;
     kandidaten: Kandidat[];

@@ -35,7 +35,52 @@ export type Vorlieben = {
   eigenkapital: number | null;
   steuerModus: SteuerModus;
   ohneTeilung: boolean;
+  regeln: Regeln;
 };
+
+// Feste Regeln (Marco 10.12.2026): harte Filter, die jeder Nutzer selbst setzt – je Portal einzeln
+// oder mit "gleich" ein Satz fuer alle Portale. Leeres Feld = Regel aus.
+export type RegelSatz = {
+  minPreis?: number | null;          // Kaufpreis (Gebot bzw. verhandelter Preis), hart
+  maxPreis?: number | null;
+  arten?: string[];                  // leer = wie in den Vorlieben
+  minWohnflaeche?: number | null;
+  maxWohnflaeche?: number | null;
+  maxEinsatz?: number | null;        // Kauf + Nebenkosten + Sanierung
+  minGewinn?: number | null;         // Fix & Flip, vor Steuern
+  maxEinsatzAnteil?: number | null;  // Einsatz in % des Verkaufspreises (z. B. 75)
+  minVerkaufQm?: number | null;      // Verkaufspreis saniert je m²
+  maxSanierungQm?: number | null;    // Sanierung je m²
+};
+export type Regeln = { gleich: boolean; alle: RegelSatz; ZVG: RegelSatz; KLEINANZEIGEN: RegelSatz; IMMOSCOUT24: RegelSatz };
+const REGEL_ZAHLEN = ["minPreis", "maxPreis", "minWohnflaeche", "maxWohnflaeche", "maxEinsatz", "minGewinn", "maxEinsatzAnteil", "minVerkaufQm", "maxSanierungQm"] as const;
+const REGEL_ARTEN = ["mfh", "wohnung", "haus", "gewerbe", "grundstueck"];
+
+function regelSatz(x: unknown): RegelSatz {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const r: RegelSatz = {};
+  for (const k of REGEL_ZAHLEN) {
+    const n = o[k];
+    if (typeof n === "number" && Number.isFinite(n) && n >= 0) r[k] = n;
+  }
+  if (Array.isArray(o.arten)) {
+    const a = o.arten.filter((g): g is string => typeof g === "string" && REGEL_ARTEN.includes(g));
+    if (a.length) r.arten = [...new Set(a)];
+  }
+  return r;
+}
+/** Beliebige Eingabe (Datenbank, Anfrage) in saubere Regeln wandeln. */
+export function regelnLesen(x: unknown): Regeln {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  return {
+    gleich: o.gleich !== false,
+    alle: regelSatz(o.alle), ZVG: regelSatz(o.ZVG), KLEINANZEIGEN: regelSatz(o.KLEINANZEIGEN), IMMOSCOUT24: regelSatz(o.IMMOSCOUT24)
+  };
+}
+export function regelnFuer(v: Vorlieben, q: "ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24"): RegelSatz {
+  return v.regeln.gleich ? v.regeln.alle : v.regeln[q];
+}
+const hatRechenRegel = (r: RegelSatz) => r.maxEinsatz != null || r.minGewinn != null || r.maxEinsatzAnteil != null || r.minVerkaufQm != null || r.maxSanierungQm != null;
 
 const ASSET_ZU_GRUPPE: Record<string, string> = {
   MFH: "mfh", MIXED_USE: "mfh", APARTMENT: "wohnung", SINGLE_FAMILY: "haus", COMMERCIAL: "gewerbe", LAND: "grundstueck"
@@ -65,7 +110,8 @@ function ausProfil(p: Profil): Partial<Vorlieben> {
     sanierungsbudget: p.renovationBudget ?? null,
     eigenkapital: p.equity ?? null,
     steuerModus: p.taxMode === "GMBH" ? "GMBH" : p.taxMode === "PRIVAT" ? "PRIVAT" : undefined,
-    ohneTeilung: p.excludePartition ?? false
+    ohneTeilung: p.excludePartition ?? false,
+    regeln: regelnLesen((p as unknown as { radarRules?: unknown }).radarRules)
   };
 }
 
@@ -136,7 +182,8 @@ export async function radarVorlieben(userId: string) {
     sanierungsbudget: nimm("sanierungsbudget", null),
     eigenkapital: nimm("eigenkapital", null),
     steuerModus: nimm("steuerModus", "PRIVAT"),
-    ohneTeilung: gespeichert.ohneTeilung ?? false
+    ohneTeilung: gespeichert.ohneTeilung ?? false,
+    regeln: gespeichert.regeln ?? regelnLesen(null)
   };
   const vollstaendig = wirksam.gebiet === "BUNDESWEIT"
     || (wirksam.gebiet === "LAENDER" ? wirksam.laender.length > 0 || wirksam.regionen.length > 0 : !!(wirksam.homePlz || wirksam.regionen.length));
@@ -228,7 +275,9 @@ export function vorauswahl(alle: RadarObjekt[], v: Vorlieben): { treffer: Treffe
       if (o.preisBasis < 5000 || o.terminMs == null || o.terminMs < jetzt + 2 * 86_400_000) continue;
     } else if (o.preisBasis < 20_000) continue;
     const gruppen = o.gruppen;
-    if (v.arten.length ? !gruppen.some((g) => v.arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) continue;
+    const regel = regelnFuer(v, o.quelle);
+    const arten = regel.arten?.length ? regel.arten : v.arten;
+    if (arten.length ? !gruppen.some((g) => arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) continue;
     let km: number | null = null;
     const p = plzPunkt(o.plz);
     if (heim && p) km = entfernungKm(heim, p);
@@ -238,6 +287,13 @@ export function vorauswahl(alle: RadarObjekt[], v: Vorlieben): { treffer: Treffe
     const kaufpreis = o.preisBasis * KAUF_ANTEIL[o.quelle];
     if (v.minPreis != null && kaufpreis < v.minPreis * 0.8) continue;
     if (v.maxPreis != null && kaufpreis > v.maxPreis * 1.15) continue;
+    // Feste Regeln des Portals: hart, ohne Toleranz
+    if (regel.minPreis != null && kaufpreis < regel.minPreis) continue;
+    if (regel.maxPreis != null && kaufpreis > regel.maxPreis) continue;
+    if (o.wohnflaeche) {
+      if (regel.minWohnflaeche != null && o.wohnflaeche < regel.minWohnflaeche) continue;
+      if (regel.maxWohnflaeche != null && o.wohnflaeche > regel.maxWohnflaeche) continue;
+    }
 
     const massstab = v.gebiet === "UMKREIS" ? Math.max(radius, 1) : 500;
     const sEntf = km != null ? Math.max(0, 1 - km / massstab) : 0.5;
@@ -247,7 +303,7 @@ export function vorauswahl(alle: RadarObjekt[], v: Vorlieben): { treffer: Treffe
       const mitte = (lo + hi) / 2, halb = Math.max(1, (hi - lo) / 2);
       sPreis = Math.max(0, 1 - Math.abs(kaufpreis - mitte) / (halb * 1.3));
     }
-    const sArt = v.arten.length ? 1 : gruppen.includes("mfh") ? 0.8 : 0.6;
+    const sArt = arten.length ? 1 : gruppen.includes("mfh") ? 0.8 : 0.6;
     let sZeit: number;
     if (o.quelle === "ZVG") {
       const tage = ((o.terminMs ?? 0) - jetzt) / 86_400_000;
@@ -338,7 +394,26 @@ export type Kennzahlen = {
   holdCashflowMonat: number;
   holdIrr: number | null;
   sanierung: number;
+  einsatz?: number;             // Kauf + Nebenkosten + Sanierung (seit 10.12.2026)
+  erloes?: number;              // Verkaufserloes Fix & Flip
+  flipGewinnVorSteuer?: number;
 };
+
+/** Verstoesst ein bewerteter Kandidat gegen eine feste Regel? Text = Grund, null = besteht. */
+export function regelVerstoss(r: RegelSatz, wf: number | null, ki: RadarKiKandidat | null, kz: Kennzahlen | null): string | null {
+  if (wf != null && wf > 0) {
+    if (r.minWohnflaeche != null && wf < r.minWohnflaeche) return "Wohnfläche zu klein";
+    if (r.maxWohnflaeche != null && wf > r.maxWohnflaeche) return "Wohnfläche zu groß";
+  }
+  if (!ki) return null; // ohne KI-Schaetzung nicht pruefbar – Liste ist dann ohnehin als ungeprueft gekennzeichnet
+  if (r.minVerkaufQm != null && ki.verkaufspreis_qm_saniert < r.minVerkaufQm) return "Verkaufspreis je m² zu niedrig";
+  if (r.maxSanierungQm != null && ki.sanierung_qm > r.maxSanierungQm) return "Sanierung je m² zu hoch";
+  if (!kz) return hatRechenRegel(r) ? "nicht rechenbar" : null;
+  if (r.maxEinsatz != null && kz.einsatz != null && kz.einsatz > r.maxEinsatz) return "Einsatz zu hoch";
+  if (r.minGewinn != null && kz.flipGewinnVorSteuer != null && kz.flipGewinnVorSteuer < r.minGewinn) return "Gewinn zu klein";
+  if (r.maxEinsatzAnteil != null && kz.einsatz != null && kz.erloes && kz.einsatz / kz.erloes > r.maxEinsatzAnteil / 100) return "Einsatz zu hoch im Verhältnis zum Verkaufspreis";
+  return null;
+}
 
 export function eingabenFuer(o: RadarObjekt, ki: RadarKiKandidat | null, d: DetailAuszug | null, steuer: SteuerModus) {
   const land = o.land ?? landAusPlz(o.plz) ?? "nw";
@@ -359,7 +434,8 @@ export function kennzahlen(o: RadarObjekt, ki: RadarKiKandidat, d: DetailAuszug 
   return {
     gebot: f.a.gebot, wohnflaeche: ein.wohnflaeche, flipGewinn: f.gewinnNachSteuer, flipRenditeJahr: f.ekRenditeJahr,
     flipMarge: f.marge, holdBrutto: h.bruttoRendite, holdCashflowMonat: h.cashflowMonat,
-    holdIrr: Number.isFinite(h.irr) ? h.irr : null, sanierung: f.a.sanierung
+    holdIrr: Number.isFinite(h.irr) ? h.irr : null, sanierung: f.a.sanierung,
+    einsatz: f.a.gesamt, erloes: f.erloes, flipGewinnVorSteuer: f.gewinnVorSteuer
   };
 }
 
@@ -400,7 +476,10 @@ async function radarLauf(userId: string, v: Vorlieben) {
   const a = vorauswahl(zvg, v);
   const b = vorauswahl(markt, v);
   // Je Quelle ein eigenes Kontingent, damit Anzeigen nicht von Versteigerungen verdraengt werden (und umgekehrt)
-  const auswahl = [...a.treffer.slice(0, markt.length ? 14 : 18), ...b.treffer.slice(0, 12)];
+  // Rechnen feste Regeln mit (Einsatz, Gewinn ...), fallen nach der Bewertung Kandidaten weg -> etwas mehr pruefen
+  const mehr = (["ZVG", "KLEINANZEIGEN", "IMMOSCOUT24"] as const).some((q) => hatRechenRegel(regelnFuer(v, q))) ? 6 : 0;
+  const marktAuswahl = b.treffer.slice(0, 12 + mehr);
+  const auswahl = [...a.treffer.slice(0, (markt.length ? 14 : 18) + mehr), ...marktAuswahl];
 
   // Bekanntmachungen (nur Versteigerungen) lesen: 3 gleichzeitig, je max. 15 s; vorhandene Auszuege wiederverwenden
   const vorhanden = new Map(
@@ -437,7 +516,7 @@ async function radarLauf(userId: string, v: Vorlieben) {
     }
   }
 
-  const bewertet = kandidaten.map((t) => {
+  const bewertetAlle = kandidaten.map((t) => {
     const o = t.o;
     const d = details.get(o.id) ?? null;
     const ki = kiErgebnis.get(o.id) ?? null;
@@ -466,9 +545,18 @@ async function radarLauf(userId: string, v: Vorlieben) {
       detail: d, ki, kennzahlen: kz
     };
   });
+  // Feste Regeln je Portal anwenden; wie viele dadurch wegfallen, sieht der Nutzer in der Uebersicht
+  const aussortiert: Record<Quelle, number> = { ZVG: 0, KLEINANZEIGEN: 0, IMMOSCOUT24: 0 };
+  const flaecheVon = new Map(kandidaten.map((t) => [t.o.id, t.o.wohnflaeche ?? null]));
+  const bewertet = bewertetAlle.filter((k) => {
+    const wf = k.detail?.wohnflaeche ?? flaecheVon.get(k.id) ?? k.ki?.wohnflaeche_qm ?? null;
+    if (!regelVerstoss(regelnFuer(v, k.quelle), wf, k.ki, k.kennzahlen)) return true;
+    aussortiert[k.quelle]++;
+    return false;
+  });
   bewertet.sort((x, y) => y.score - x.score);
 
-  for (const k of bewertet) {
+  for (const k of bewertetAlle) {
     await prisma.zvgSzenario.upsert({
       where: { userId_zvgListingId: { userId, zvgListingId: k.id } },
       create: { userId, zvgListingId: k.id, ki: (k.ki ?? undefined) as object | undefined, detail: (k.detail ?? undefined) as object | undefined },
@@ -481,12 +569,12 @@ async function radarLauf(userId: string, v: Vorlieben) {
     vorlieben: v,
     geprueft: {
       katalog: zvg.length + markt.length, nachFilter: a.nachFilter + b.nachFilter,
-      gelesen: [...details.values()].filter(Boolean).length + b.treffer.slice(0, 12).length, bewertet: kiErgebnis.size
+      gelesen: [...details.values()].filter(Boolean).length + marktAuswahl.length, bewertet: kiErgebnis.size
     },
     jeQuelle: {
-      ZVG: { katalog: zvg.length, nachFilter: a.nachFilter },
-      KLEINANZEIGEN: { katalog: markt.filter((m) => m.quelle === "KLEINANZEIGEN").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "KLEINANZEIGEN").length },
-      IMMOSCOUT24: { katalog: markt.filter((m) => m.quelle === "IMMOSCOUT24").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "IMMOSCOUT24").length }
+      ZVG: { katalog: zvg.length, nachFilter: a.nachFilter, regeln: aussortiert.ZVG },
+      KLEINANZEIGEN: { katalog: markt.filter((m) => m.quelle === "KLEINANZEIGEN").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "KLEINANZEIGEN").length, regeln: aussortiert.KLEINANZEIGEN },
+      IMMOSCOUT24: { katalog: markt.filter((m) => m.quelle === "IMMOSCOUT24").length, nachFilter: b.treffer.filter((t) => t.o.quelle === "IMMOSCOUT24").length, regeln: aussortiert.IMMOSCOUT24 }
     },
     hinweis,
     kiFehler,

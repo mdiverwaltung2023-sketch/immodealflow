@@ -1,4 +1,4 @@
-Oikos: Deal-Radar - weitere Kandidaten als Karten wie die Top 6 (aufklappbar) statt Tabelle
+Oikos: Deal-Radar - feste Regeln je Portal (oder fuer alle gleich) mit Fix-and-Flip-Vorlage; weitere Kandidaten als Karten; Beobachten-Knopf im Versteigerungskatalog
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01DyCnSMrZYiNUH9NWheDeds
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01DyCnSNC6YaQ6V8mgUFZYsf

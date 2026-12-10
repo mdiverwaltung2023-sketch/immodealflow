@@ -49,6 +49,7 @@ type Antwort = {
   summeWert: number;
   katalogGesamt: number;
   items: Item[];
+  beobachtet?: Record<string, string>; // Termin-ID -> Deal-ID
   facetten: Facetten;
   abrufGestoert?: boolean;
   istAdmin?: boolean;
@@ -346,6 +347,9 @@ export default function ZvgFeed() {
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(true);
   const [holt, setHolt] = useState<string | null>(null);
+  const [merkt, setMerkt] = useState<string | null>(null);
+  const [beobachtetLokal, setBeobachtetLokal] = useState<Record<string, string>>({});
+  const [hinweis, setHinweis] = useState<string | null>(null);
   const [offen, setOffen] = useState<Item | null>(null);
   const [abrufInfo, setAbrufInfo] = useState<string | null>(null);
 
@@ -434,6 +438,24 @@ export default function ZvgFeed() {
       setHolt(null);
     }
   }
+
+  // Beobachten: wie "In meine Deals", aber man bleibt im Katalog; der Termin steht danach im Kalender
+  async function beobachten(z: Item) {
+    setMerkt(z.id);
+    try {
+      const res = await apiFetch(`/zvg/${z.id}/uebernehmen`, { method: "POST" });
+      const j = (await res.json().catch(() => ({}))) as { propertyId?: string; error?: string };
+      if (!res.ok || !j.propertyId) throw new Error(j.error || `Beobachten fehlgeschlagen (${res.status})`);
+      setBeobachtetLokal((m) => ({ ...m, [z.id]: j.propertyId! }));
+      setHinweis(z.auctionDate ? "Beobachtet – der Versteigerungstermin steht jetzt im Kalender, das Objekt unter „Objekt beobachten“." : "Beobachtet – das Objekt steht unter „Objekt beobachten“.");
+      window.setTimeout(() => setHinweis(null), 5000);
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : "Beobachten fehlgeschlagen");
+    } finally {
+      setMerkt(null);
+    }
+  }
+  const dealVon = (id: string) => beobachtetLokal[id] ?? daten?.beobachtet?.[id] ?? null;
 
   async function jetztAbrufen() {
     setAbrufInfo(null);
@@ -843,6 +865,7 @@ export default function ZvgFeed() {
       ) : null}
 
       {fehler ? <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{fehler}</div> : null}
+      {hinweis ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{hinweis}</div> : null}
 
       {/* Admin: Abruf */}
       {daten?.istAdmin ? (
@@ -951,10 +974,22 @@ export default function ZvgFeed() {
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     <button type="button" onClick={() => setOffen(z)} className="mr-2 text-indigo-600 hover:underline">Bekanntmachung</button>
                     <Link href={`/deal-radar/${z.id}`} className="mr-2 text-amber-700 hover:underline">Szenarien</Link>
-                    <button type="button" disabled={holt !== null} onClick={() => uebernehmen(z.id)}
-                      className="rounded-md bg-indigo-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-                      {holt === z.id ? "…" : "In Deals"}
-                    </button>
+                    {dealVon(z.id) ? (
+                      <Link href={`/property/${dealVon(z.id)}`} className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                        title="Beobachtet – der Termin steht im Kalender">★ Beobachtet</Link>
+                    ) : (
+                      <>
+                        <button type="button" disabled={merkt !== null} onClick={() => beobachten(z)}
+                          className="mr-2 rounded-md px-2 py-1 text-[11px] font-semibold text-zinc-700 ring-1 ring-zinc-200 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-50"
+                          title="Beobachten – der Versteigerungstermin erscheint im Kalender">
+                          {merkt === z.id ? "…" : "☆ Beobachten"}
+                        </button>
+                        <button type="button" disabled={holt !== null} onClick={() => uebernehmen(z.id)}
+                          className="rounded-md bg-indigo-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+                          {holt === z.id ? "…" : "In Deals"}
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -1004,11 +1039,25 @@ export default function ZvgFeed() {
                 <div>Amtsgericht {z.court}{z.caseNumber ? ` · ${z.caseNumber}` : ""}</div>
               </div>
 
-              <div className="mt-auto flex items-center gap-2 pt-4">
-                <button type="button" disabled={holt !== null} onClick={() => uebernehmen(z.id)}
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-                  {holt === z.id ? "Wird übernommen …" : "In meine Deals"}
-                </button>
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+                {dealVon(z.id) ? (
+                  <Link href={`/property/${dealVon(z.id)}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                    title="Beobachtet – der Versteigerungstermin steht im Kalender. Klick öffnet den Deal.">
+                    ★ Beobachtet{z.auctionDate ? " · im Kalender" : ""}
+                  </Link>
+                ) : (
+                  <>
+                    <button type="button" disabled={holt !== null} onClick={() => uebernehmen(z.id)}
+                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+                      {holt === z.id ? "Wird übernommen …" : "In meine Deals"}
+                    </button>
+                    <button type="button" disabled={merkt !== null} onClick={() => beobachten(z)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-700 ring-1 ring-zinc-200 hover:bg-amber-50 hover:text-amber-800 hover:ring-amber-200 disabled:opacity-50"
+                      title="Beobachten – Sie bleiben im Katalog, der Versteigerungstermin erscheint im Kalender">
+                      {merkt === z.id ? "…" : "☆ Beobachten"}
+                    </button>
+                  </>
+                )}
                 <button type="button" onClick={() => setOffen(z)} className="text-xs text-indigo-600 hover:underline">
                   Bekanntmachung
                 </button>

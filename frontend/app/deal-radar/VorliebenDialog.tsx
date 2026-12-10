@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
-import { ARTEN, LAND_NAME, type Gebiet, type RadarAntwort, type Strategie } from "./typen";
+import { ARTEN, LAND_NAME, QUELLEN, REGELN_LEER, REGEL_VORLAGE_FLIP, regelAktiv, type Gebiet, type QuelleId, type RadarAntwort, type RegelSatz, type Regeln, type Strategie } from "./typen";
 
 function zahl(s: string): number | null {
   const n = Number(s.replace(/\./g, "").replace(/\s|€/g, "").replace(",", "."));
@@ -13,8 +13,22 @@ function zahl(s: string): number | null {
 }
 const tausend = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString("de-DE"));
 
-export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert, onClose }: {
+// Zahlenfelder der festen Regeln: [Feld, Beschriftung, Platzhalter]
+const REGEL_FELDER: [keyof Omit<RegelSatz, "arten">, string, string][] = [
+  ["minPreis", "Kaufpreis von (€)", "z. B. 40.000"],
+  ["maxPreis", "Kaufpreis bis (€)", "z. B. 60.000"],
+  ["minWohnflaeche", "Wohnfläche von (m²)", "z. B. 45"],
+  ["maxWohnflaeche", "Wohnfläche bis (m²)", "z. B. 65"],
+  ["maxEinsatz", "Gesamteinsatz höchstens (€)", "Kauf + Nebenkosten + Sanierung"],
+  ["minGewinn", "Flip-Gewinn mindestens (€, vor Steuern)", "z. B. 15.000"],
+  ["maxEinsatzAnteil", "Einsatz höchstens … % vom Verkaufspreis", "z. B. 75"],
+  ["minVerkaufQm", "Verkaufspreis saniert mindestens (€/m²)", "z. B. 1.600"],
+  ["maxSanierungQm", "Sanierung höchstens (€/m²)", "z. B. 500"]
+];
+
+export default function VorliebenDialog({ vorlieben, eingebettet, quellen, onGespeichert, onClose }: {
   vorlieben: RadarAntwort["vorlieben"];
+  quellen?: QuelleId[]; // Portale, die dieses Konto hat (Standard: nur Versteigerungen)
   eingebettet?: boolean;
   onGespeichert: (neu: RadarAntwort["vorlieben"], suchen: boolean) => void;
   onClose?: () => void;
@@ -36,6 +50,13 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
   const [ohneTeilung, setOhneTeilung] = useState(w.ohneTeilung);
   const [fehler, setFehler] = useState<string | null>(null);
   const [speichert, setSpeichert] = useState(false);
+  // Feste Regeln: ein Satz fuer alle Portale oder je Portal einzeln
+  const portale = quellen?.length ? quellen : (["ZVG"] as QuelleId[]);
+  const [regeln, setRegeln] = useState<Regeln>({ ...REGELN_LEER, ...(w.regeln ?? {}) });
+  const [portal, setPortal] = useState<QuelleId>(portale[0]);
+  const regelKey: "alle" | QuelleId = regeln.gleich ? "alle" : portale.includes(portal) ? portal : portale[0];
+  const satz = regeln[regelKey];
+  const setSatz = (neu: RegelSatz) => setRegeln({ ...regeln, [regelKey]: neu });
 
   const ausVerhalten = vorlieben.grundlage > 0 && (!vorlieben.gespeichert.homePlz || !vorlieben.gespeichert.maxPreis);
 
@@ -52,7 +73,7 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
         body: JSON.stringify({
           gebiet, laender, homePlz: plz.trim() || null, radiusKm: radius, regionen: regs,
           minPreis: zahl(min), maxPreis: zahl(max), arten, strategie,
-          sanierungsbudget: zahl(sanierung), eigenkapital: zahl(ek), steuerModus: steuer, ohneTeilung
+          sanierungsbudget: zahl(sanierung), eigenkapital: zahl(ek), steuerModus: steuer, ohneTeilung, regeln
         })
       });
       const j = (await res.json().catch(() => ({}))) as { error?: string; vorlieben?: RadarAntwort["vorlieben"] };
@@ -172,6 +193,63 @@ export default function VorliebenDialog({ vorlieben, eingebettet, onGespeichert,
             <input type="checkbox" checked={ohneTeilung} onChange={(e) => setOhneTeilung(e.target.checked)} className="accent-indigo-600" />
             Teilungsversteigerungen ausblenden
           </label>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Feste Regeln</div>
+        <p className="mb-3 text-[11px] text-zinc-500">Harte Filter: Was eine Regel nicht besteht, erscheint nicht in der Liste. Leeres Feld = Regel aus.</p>
+        {portale.length > 1 ? (
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-700">
+              <input type="checkbox" checked={regeln.gleich} className="accent-indigo-600"
+                onChange={(e) => setRegeln(e.target.checked
+                  ? { ...regeln, gleich: true, alle: regelAktiv(regeln.alle) ? regeln.alle : regeln[portal] }
+                  : { ...regeln, gleich: false, ...Object.fromEntries(portale.filter((p) => !regelAktiv(regeln[p])).map((p) => [p, regeln.alle])) })} />
+              Für alle Portale gleich
+            </label>
+            {!regeln.gleich ? (
+              <span className="inline-flex overflow-hidden rounded-lg border border-zinc-200">
+                {portale.map((p) => (
+                  <button key={p} type="button" onClick={() => setPortal(p)}
+                    className={`px-3 py-1.5 text-xs ${portal === p ? "bg-zinc-900 text-white" : "bg-white text-zinc-700"}`}>
+                    {QUELLEN.find((q) => q.id === p)?.kurz}{regelAktiv(regeln[p]) ? " •" : ""}
+                  </button>
+                ))}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="mb-3 flex flex-wrap gap-2">
+          {ARTEN.map((a) => {
+            const an = (satz.arten ?? []).includes(a.id);
+            return (
+              <button key={a.id} type="button"
+                onClick={() => setSatz({ ...satz, arten: an ? (satz.arten ?? []).filter((x) => x !== a.id) : [...(satz.arten ?? []), a.id] })}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium ${an ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"}`}>
+                nur {a.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {REGEL_FELDER.map(([k, titel, ph]) => (
+            <label key={k} className="block text-xs text-zinc-500">{titel}
+              <input value={tausend(satz[k])} onChange={(e) => setSatz({ ...satz, [k]: zahl(e.target.value) })} inputMode="numeric" placeholder={ph} className={`${feld} mt-1`} />
+            </label>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+          <button type="button" onClick={() => setSatz({ ...REGEL_VORLAGE_FLIP })} className="text-indigo-600 hover:underline"
+            title="Kleine Wohnung 45–65 m², Einsatz höchstens 85.000 € und 75 % des Verkaufspreises, Gewinn mindestens 15.000 €">
+            Vorlage „Fix &amp; Flip mit kleinem Kapital“ einsetzen
+          </button>
+          {!regeln.gleich && portale.length > 1 ? (
+            <button type="button" onClick={() => setRegeln({ ...regeln, ...Object.fromEntries(portale.map((p) => [p, { ...satz }])) })} className="text-indigo-600 hover:underline">
+              Diese Regeln auf alle Portale übertragen
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setSatz({})} className="text-zinc-500 hover:underline">Regeln leeren</button>
         </div>
       </div>
 

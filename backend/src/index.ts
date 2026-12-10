@@ -37,7 +37,7 @@ import { requireAuth } from "./lib/auth.js";
 import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
-import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, radarVorlieben, szenarioDaten } from "./lib/radar.js";
+import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, radarVorlieben, regelnLesen, szenarioDaten } from "./lib/radar.js";
 import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt, zugangLoeschen, zugangSpeichern } from "./lib/markt.js";
 import { plzBekannt } from "./lib/geo.js";
 import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
@@ -1150,6 +1150,8 @@ app.get("/zvg", async (req, res) => {
   return res.json({
     stand: stand._max.lastSeenAt ? stand._max.lastSeenAt.toISOString() : null,
     ...ergebnis,
+    // Bereits beobachtete Termine (Termin-ID -> Deal-ID) fuer den Knopf "Beobachten" im Katalog
+    beobachtet: await radarBeobachtet(req.userId!, (ergebnis.items as { id: string }[]).map((i) => i.id)),
     // Abruf-Zustand: alle sehen nur, DASS er gestoert ist; den Fehlertext sieht nur der Admin.
     abrufGestoert: !!abruf.fehler,
     istAdmin: !!ich?.isAdmin,
@@ -1398,7 +1400,8 @@ app.put("/radar/vorlieben", async (req, res) => {
     sanierungsbudget: z.number().int().min(0).nullable().optional(),
     eigenkapital: z.number().int().min(0).nullable().optional(),
     steuerModus: z.enum(["PRIVAT", "GMBH"]).optional(),
-    ohneTeilung: z.boolean().optional()
+    ohneTeilung: z.boolean().optional(),
+    regeln: z.record(z.string(), z.unknown()).optional() // feste Regeln je Portal; regelnLesen() nimmt nur bekannte Felder
   }).safeParse(req.body ?? {});
   if (!b.success) return res.status(400).json({ error: "Ungültige Angaben", details: b.error.flatten() });
   const v = b.data;
@@ -1416,7 +1419,8 @@ app.put("/radar/vorlieben", async (req, res) => {
     ...(v.sanierungsbudget !== undefined ? { renovationBudget: v.sanierungsbudget } : {}),
     ...(v.eigenkapital !== undefined ? { equity: v.eigenkapital } : {}),
     ...(v.steuerModus !== undefined ? { taxMode: v.steuerModus } : {}),
-    ...(v.ohneTeilung !== undefined ? { excludePartition: v.ohneTeilung } : {})
+    ...(v.ohneTeilung !== undefined ? { excludePartition: v.ohneTeilung } : {}),
+    ...(v.regeln !== undefined ? { radarRules: regelnLesen(v.regeln) as object } : {})
   };
   const userId = req.userId!;
   await prisma.investorProfile.upsert({ where: { userId }, update: daten, create: { userId, ...daten } });

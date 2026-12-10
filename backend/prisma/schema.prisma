@@ -562,6 +562,8 @@ model InvestorProfile {
   excludePartition Boolean  @default(false) // Teilungsversteigerungen ausblenden
   searchScope      String?  // "UMKREIS" | "LAENDER" | "BUNDESWEIT" (Marco 09.12.2026)
   searchStates     String[] @default([]) // Laenderkuerzel des Portals (nw, by, ...) bei searchScope LAENDER
+  // Feste Regeln (Marco 10.12.2026): { gleich, alle, ZVG, KLEINANZEIGEN, IMMOSCOUT24 } – je Portal oder fuer alle gleich
+  radarRules       Json?
 
   visibility ProfileVisibility @default(PRIVATE)
 }

@@ -12,7 +12,7 @@ import VorliebenDialog from "./VorliebenDialog";
 import ImmoMetricaZugang from "./ImmoMetricaZugang";
 import { ScoreRing, eur, eurKurz, pct, FARBE } from "./Diagramme";
 import {
-  ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, quelleVon, tageBis, terminText, vorTagen,
+  ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, quelleVon, regelAktiv, tageBis, terminText, vorTagen,
   type Kandidat, type QuelleId, type RadarAntwort
 } from "./typen";
 
@@ -256,8 +256,11 @@ export default function RadarDashboard() {
     v.minPreis != null || v.maxPreis != null ? `${v.minPreis != null ? eurKurz(v.minPreis) : "0"} – ${v.maxPreis != null ? eurKurz(v.maxPreis) : "offen"}` : null,
     v.arten.length ? v.arten.map((a) => ARTEN.find((x) => x.id === a)?.label ?? a).join(", ") : "alle Wohnobjekte",
     STRATEGIE_TEXT[v.strategie],
-    v.steuerModus === "GMBH" ? "über GmbH" : "privat"
+    v.steuerModus === "GMBH" ? "über GmbH" : "privat",
+    v.regeln && (v.regeln.gleich ? regelAktiv(v.regeln.alle) : sichtbareQuellen.some((q) => regelAktiv(v.regeln![q.id])))
+      ? (v.regeln.gleich ? "feste Regeln aktiv" : "feste Regeln je Portal") : null
   ].filter(Boolean) as string[];
+  const aussortiert = Object.values(erg?.jeQuelle ?? {}).reduce((s, q) => s + (q.regeln ?? 0), 0);
 
   // Kein Standort/keine Region: Vorlieben direkt auf der Seite abfragen
   if (!daten.vorlieben.vollstaendig && !erg) {
@@ -271,7 +274,7 @@ export default function RadarDashboard() {
           </div>
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <VorliebenDialog vorlieben={daten.vorlieben} eingebettet onGespeichert={(neu) => { setDaten({ ...daten, vorlieben: neu }); void suchen(); }} />
+          <VorliebenDialog vorlieben={daten.vorlieben} eingebettet quellen={(daten.quellen?.markt ? ["ZVG", "KLEINANZEIGEN", "IMMOSCOUT24"] : ["ZVG"])} onGespeichert={(neu) => { setDaten({ ...daten, vorlieben: neu }); void suchen(); }} />
         </div>
       </div>
     );
@@ -429,6 +432,13 @@ export default function RadarDashboard() {
             </div>
           ) : null}
 
+          {aussortiert > 0 ? (
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+              {aussortiert} bewertete {aussortiert === 1 ? "Objekt hat" : "Objekte haben"} Ihre festen Regeln nicht bestanden und {aussortiert === 1 ? "wird" : "werden"} nicht gezeigt.{" "}
+              <button type="button" onClick={() => setDialog(true)} className="text-indigo-600 hover:underline">Regeln ansehen</button>
+            </div>
+          ) : null}
+
           {top.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
               {reiter === "ALLE" ? "Zu Ihren Vorlieben passt gerade kein Objekt." : `In „${QUELLEN.find((q) => q.id === reiter)?.name}“ passt beim letzten Suchlauf nichts zu Ihren Vorlieben.`}{" "}
@@ -484,6 +494,7 @@ export default function RadarDashboard() {
       {dialog ? (
         <VorliebenDialog
           vorlieben={daten.vorlieben}
+          quellen={sichtbareQuellen.map((q) => q.id)}
           onClose={() => setDialog(false)}
           onGespeichert={(neu) => { setDialog(false); setDaten({ ...daten, vorlieben: neu }); void suchen(); }}
         />
