@@ -451,39 +451,18 @@ export default function RadarDashboard() {
           )}
 
           {rest.length > 0 ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white">
-              <button type="button" onClick={() => setAlle(!alle)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-zinc-800">
-                Weitere {rest.length} Kandidaten
+            <div>
+              <button type="button" onClick={() => setAlle(!alle)}
+                className="flex w-full items-center justify-between rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+                <span>{alle ? "Weitere Kandidaten ausblenden" : `Weitere ${rest.length} Kandidaten anzeigen`}</span>
                 <span className="text-zinc-400">{alle ? "▲" : "▼"}</span>
               </button>
               {alle ? (
-                <div className="overflow-x-auto border-t border-zinc-100">
-                  <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead className="bg-zinc-50 text-zinc-500">
-                      <tr>{["Punkte", "Quelle", "Objekt", "Ort", "km", "Preis/VW", "Flip-Gewinn", "Hold brutto", "Termin/neu", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100 text-zinc-700">
-                      {rest.map((k) => (
-                        <tr key={k.id} className="hover:bg-zinc-50">
-                          <td className="px-3 py-2 font-semibold tabular-nums">{k.score}</td>
-                          <td className="px-3 py-2"><QuelleBadge q={quelleVon(k)} /></td>
-                          <td className="max-w-[200px] truncate px-3 py-2" title={k.objectType}>{k.objectType}</td>
-                          <td className="max-w-[200px] truncate px-3 py-2">{k.city ?? (k.court || "–")}</td>
-                          <td className="px-3 py-2 tabular-nums">{k.entfernungKm ?? LAND_KURZ[k.land] ?? "–"}</td>
-                          <td className="px-3 py-2 tabular-nums">{k.marketValue ? eur(k.marketValue) : "–"}</td>
-                          <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? eurKurz(k.kennzahlen.flipGewinn) : "–"}</td>
-                          <td className="px-3 py-2 tabular-nums">{k.kennzahlen ? pct(k.kennzahlen.holdBrutto) : "–"}</td>
-                          <td className="whitespace-nowrap px-3 py-2">{k.auctionDate ? tageBis(k.auctionDate) : k.eingang ? vorTagen(k.eingang) : "–"}</td>
-                          <td className="px-3 py-2">
-                            <div className="flex items-center gap-2">
-                              <Link href={`/deal-radar/${k.id}`} className="text-indigo-600 hover:underline">Szenarien</Link>
-                              <BeobachtenKnopf k={k} dealId={beobachtetLokal[k.id] ?? daten.beobachtet?.[k.id] ?? null} onBeobachten={() => beobachten(k)} />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {rest.map((k, i) => (
+                    <KandidatKarte key={k.id} k={k} rang={top.length + i + 1} onBekanntmachung={() => setOffen(k)}
+                      dealId={beobachtetLokal[k.id] ?? daten.beobachtet?.[k.id] ?? null} onBeobachten={() => beobachten(k)} />
+                  ))}
                 </div>
               ) : null}
             </div>

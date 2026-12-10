@@ -1,4 +1,4 @@
-Oikos: Deal-Radar Beobachten-Knopf (Kachel + Tabelle) uebernimmt Objekt mit allen Daten inkl. Kalender; Objekt beobachten als Uebersicht
+Oikos: Deal-Radar - weitere Kandidaten als Karten wie die Top 6 (aufklappbar) statt Tabelle
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01DyCnSMrZYiNUH9NWheDeds
