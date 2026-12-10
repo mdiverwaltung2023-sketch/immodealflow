@@ -16,13 +16,10 @@ export type Vorlieben = {
   eigenkapital: number | null;
   steuerModus: "PRIVAT" | "GMBH";
   ohneTeilung: boolean;
-  regeln?: Regeln;
+  filter?: Suchfilter[];
 };
-// Feste Regeln: harte Filter je Portal oder (gleich) ein Satz fuer alle. Leeres Feld = Regel aus.
+// Suchfilter: benannte Suche (wo, was, bis welchem Preis), je Portal an- und abschaltbar. Leeres Feld = keine Grenze.
 export type RegelSatz = {
-  minPreis?: number | null;
-  maxPreis?: number | null;
-  arten?: string[];
   minWohnflaeche?: number | null;
   maxWohnflaeche?: number | null;
   maxEinsatz?: number | null;
@@ -31,15 +28,31 @@ export type RegelSatz = {
   minVerkaufQm?: number | null;
   maxSanierungQm?: number | null;
 };
-export type Regeln = { gleich: boolean; alle: RegelSatz; ZVG: RegelSatz; KLEINANZEIGEN: RegelSatz; IMMOSCOUT24: RegelSatz };
-export const REGELN_LEER: Regeln = { gleich: true, alle: {}, ZVG: {}, KLEINANZEIGEN: {}, IMMOSCOUT24: {} };
-// Vorlage "Fix & Flip mit kleinem Kapital": kleine Wohnung, nur Innensanierung, Einsatz hoechstens 75 % des Verkaufspreises
-export const REGEL_VORLAGE_FLIP: RegelSatz = {
-  arten: ["wohnung"], minWohnflaeche: 45, maxWohnflaeche: 65, maxEinsatz: 85000, minGewinn: 15000,
-  maxEinsatzAnteil: 75, minVerkaufQm: 1600, maxSanierungQm: 500
+export type Suchfilter = RegelSatz & {
+  id: string;
+  name: string;
+  portale: QuelleId[];
+  gebiet: Gebiet;
+  laender: string[];
+  homePlz: string | null;
+  radiusKm: number | null;
+  regionen: string[];
+  arten: string[];
+  minPreis: number | null;
+  maxPreis: number | null;
 };
-export function regelAktiv(r: RegelSatz | undefined): boolean {
-  return !!r && Object.values(r).some((x) => (Array.isArray(x) ? x.length > 0 : x != null));
+// Vorlage "Fix & Flip mit kleinem Kapital": kleine Wohnung, Einsatz hoechstens 75 % des Verkaufspreises
+export const REGEL_VORLAGE_FLIP: RegelSatz = {
+  minWohnflaeche: 45, maxWohnflaeche: 65, maxEinsatz: 85000, minGewinn: 15000, maxEinsatzAnteil: 75, minVerkaufQm: 1600, maxSanierungQm: 500
+};
+export function filterText(f: Suchfilter): string {
+  const t = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)} T€` : `${n} €`);
+  const wo = f.gebiet === "BUNDESWEIT" ? "bundesweit"
+    : f.gebiet === "LAENDER" ? (f.laender.length > 2 ? `${f.laender.length} Länder` : f.laender.map((l) => LAND_KURZ[l] ?? l).join(", ") || "Länder")
+      : f.homePlz ? `${f.radiusKm ?? 50} km um ${f.homePlz}` : f.regionen.join(", ") || "Umkreis";
+  const was = f.arten.length ? f.arten.map((a) => ARTEN.find((x) => x.id === a)?.label ?? a).join(", ") : "alle Wohnobjekte";
+  const preis = f.minPreis != null && f.maxPreis != null ? `${t(f.minPreis)}–${t(f.maxPreis)}` : f.maxPreis != null ? `bis ${t(f.maxPreis)}` : f.minPreis != null ? `ab ${t(f.minPreis)}` : null;
+  return [was, preis, wo].filter(Boolean).join(" · ");
 }
 export type KiKandidat = {
   id: string;
@@ -99,6 +112,7 @@ export type Kandidat = {
   auctionDate: string | null;
   entfernungKm: number | null;
   vorab: number;
+  filter?: string;             // Name des Suchfilters, der getroffen hat
   score: number;
   detail: DetailAuszug | null;
   ki: KiKandidat | null;
@@ -140,6 +154,7 @@ export type RadarAntwort = {
     grundlage: number;
     wirksam: Vorlieben;
     vollstaendig: boolean;
+    filterGespeichert?: boolean;
   };
 };
 

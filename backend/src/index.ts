@@ -37,7 +37,7 @@ import { requireAuth } from "./lib/auth.js";
 import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
-import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, radarVorlieben, regelnLesen, szenarioDaten } from "./lib/radar.js";
+import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, filterLesen, radarVorlieben, szenarioDaten } from "./lib/radar.js";
 import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt, zugangLoeschen, zugangSpeichern } from "./lib/markt.js";
 import { plzBekannt } from "./lib/geo.js";
 import { strassenbild, strassenbildAktiv, strassenbildVorhanden } from "./lib/strassenbild.js";
@@ -1401,7 +1401,7 @@ app.put("/radar/vorlieben", async (req, res) => {
     eigenkapital: z.number().int().min(0).nullable().optional(),
     steuerModus: z.enum(["PRIVAT", "GMBH"]).optional(),
     ohneTeilung: z.boolean().optional(),
-    regeln: z.record(z.string(), z.unknown()).optional() // feste Regeln je Portal; regelnLesen() nimmt nur bekannte Felder
+    filter: z.array(z.record(z.string(), z.unknown())).max(12).optional() // Suchfilter; filterLesen() nimmt nur bekannte Felder
   }).safeParse(req.body ?? {});
   if (!b.success) return res.status(400).json({ error: "Ungültige Angaben", details: b.error.flatten() });
   const v = b.data;
@@ -1420,7 +1420,7 @@ app.put("/radar/vorlieben", async (req, res) => {
     ...(v.eigenkapital !== undefined ? { equity: v.eigenkapital } : {}),
     ...(v.steuerModus !== undefined ? { taxMode: v.steuerModus } : {}),
     ...(v.ohneTeilung !== undefined ? { excludePartition: v.ohneTeilung } : {}),
-    ...(v.regeln !== undefined ? { radarRules: regelnLesen(v.regeln) as object } : {})
+    ...(v.filter !== undefined ? { radarRules: { filter: filterLesen({ filter: v.filter }) } as object } : {})
   };
   const userId = req.userId!;
   await prisma.investorProfile.upsert({ where: { userId }, update: daten, create: { userId, ...daten } });

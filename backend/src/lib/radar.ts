@@ -35,15 +35,12 @@ export type Vorlieben = {
   eigenkapital: number | null;
   steuerModus: SteuerModus;
   ohneTeilung: boolean;
-  regeln: Regeln;
+  filter: Suchfilter[];        // Suchfilter, je Portal an- und abschaltbar (mind. einer; ohne gespeicherte = "Meine Suche" aus dem Profil)
 };
 
-// Feste Regeln (Marco 10.12.2026): harte Filter, die jeder Nutzer selbst setzt – je Portal einzeln
-// oder mit "gleich" ein Satz fuer alle Portale. Leeres Feld = Regel aus.
+// Suchfilter (Marco 10.12.2026): benannte Suchen (wo, was, bis welchem Preis), die der Nutzer je Portal an- und
+// abschaltet. Ein Objekt ist Kandidat, wenn es EINEN im Portal aktiven Filter besteht. Leeres Feld = keine Grenze.
 export type RegelSatz = {
-  minPreis?: number | null;          // Kaufpreis (Gebot bzw. verhandelter Preis), hart
-  maxPreis?: number | null;
-  arten?: string[];                  // leer = wie in den Vorlieben
   minWohnflaeche?: number | null;
   maxWohnflaeche?: number | null;
   maxEinsatz?: number | null;        // Kauf + Nebenkosten + Sanierung
@@ -52,33 +49,51 @@ export type RegelSatz = {
   minVerkaufQm?: number | null;      // Verkaufspreis saniert je m²
   maxSanierungQm?: number | null;    // Sanierung je m²
 };
-export type Regeln = { gleich: boolean; alle: RegelSatz; ZVG: RegelSatz; KLEINANZEIGEN: RegelSatz; IMMOSCOUT24: RegelSatz };
-const REGEL_ZAHLEN = ["minPreis", "maxPreis", "minWohnflaeche", "maxWohnflaeche", "maxEinsatz", "minGewinn", "maxEinsatzAnteil", "minVerkaufQm", "maxSanierungQm"] as const;
-const REGEL_ARTEN = ["mfh", "wohnung", "haus", "gewerbe", "grundstueck"];
+export type Suchfilter = RegelSatz & {
+  id: string;
+  name: string;
+  portale: ("ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24")[]; // wo der Filter eingeschaltet ist
+  gebiet: Gebiet;
+  laender: string[];
+  homePlz: string | null;
+  radiusKm: number | null;
+  regionen: string[];
+  arten: string[];
+  minPreis: number | null;           // Kaufpreis (Gebot bzw. verhandelter Preis)
+  maxPreis: number | null;
+};
+const REGEL_ZAHLEN = ["minWohnflaeche", "maxWohnflaeche", "maxEinsatz", "minGewinn", "maxEinsatzAnteil", "minVerkaufQm", "maxSanierungQm"] as const;
+const FILTER_ARTEN = ["mfh", "wohnung", "haus", "gewerbe", "grundstueck"];
+const PORTALE = ["ZVG", "KLEINANZEIGEN", "IMMOSCOUT24"] as const;
 
-function regelSatz(x: unknown): RegelSatz {
-  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-  const r: RegelSatz = {};
-  for (const k of REGEL_ZAHLEN) {
-    const n = o[k];
-    if (typeof n === "number" && Number.isFinite(n) && n >= 0) r[k] = n;
+/** Beliebige Eingabe (Datenbank, Anfrage) in saubere Suchfilter wandeln. */
+export function filterLesen(x: unknown): Suchfilter[] {
+  const liste = (x && typeof x === "object" ? (x as { filter?: unknown }).filter : null);
+  if (!Array.isArray(liste)) return [];
+  const zahl = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null);
+  const texte = (a: unknown, max: number) => (Array.isArray(a) ? a.filter((t): t is string => typeof t === "string" && !!t.trim()).map((t) => t.trim().slice(0, 80)).slice(0, max) : []);
+  const aus: Suchfilter[] = [];
+  for (const roh of liste.slice(0, 12)) {
+    if (!roh || typeof roh !== "object") continue;
+    const o = roh as Record<string, unknown>;
+    const f: Suchfilter = {
+      id: typeof o.id === "string" && o.id ? o.id.slice(0, 40) : `f${aus.length + 1}`,
+      name: (typeof o.name === "string" && o.name.trim() ? o.name.trim() : `Suchfilter ${aus.length + 1}`).slice(0, 60),
+      portale: PORTALE.filter((q) => Array.isArray(o.portale) && o.portale.includes(q)),
+      gebiet: o.gebiet === "LAENDER" || o.gebiet === "BUNDESWEIT" ? o.gebiet : "UMKREIS",
+      laender: texte(o.laender, 16).filter((l) => LAENDER[l]),
+      homePlz: typeof o.homePlz === "string" && /^\d{5}$/.test(o.homePlz) && plzBekannt(o.homePlz) ? o.homePlz : null,
+      radiusKm: zahl(o.radiusKm),
+      regionen: texte(o.regionen, 40),
+      arten: [...new Set(texte(o.arten, 5).filter((g) => FILTER_ARTEN.includes(g)))],
+      minPreis: zahl(o.minPreis),
+      maxPreis: zahl(o.maxPreis)
+    };
+    for (const k of REGEL_ZAHLEN) { const n = zahl(o[k]); if (n != null) f[k] = n; }
+    if (aus.some((a) => a.id === f.id)) f.id = `${f.id}-${aus.length + 1}`;
+    aus.push(f);
   }
-  if (Array.isArray(o.arten)) {
-    const a = o.arten.filter((g): g is string => typeof g === "string" && REGEL_ARTEN.includes(g));
-    if (a.length) r.arten = [...new Set(a)];
-  }
-  return r;
-}
-/** Beliebige Eingabe (Datenbank, Anfrage) in saubere Regeln wandeln. */
-export function regelnLesen(x: unknown): Regeln {
-  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-  return {
-    gleich: o.gleich !== false,
-    alle: regelSatz(o.alle), ZVG: regelSatz(o.ZVG), KLEINANZEIGEN: regelSatz(o.KLEINANZEIGEN), IMMOSCOUT24: regelSatz(o.IMMOSCOUT24)
-  };
-}
-export function regelnFuer(v: Vorlieben, q: "ZVG" | "KLEINANZEIGEN" | "IMMOSCOUT24"): RegelSatz {
-  return v.regeln.gleich ? v.regeln.alle : v.regeln[q];
+  return aus;
 }
 const hatRechenRegel = (r: RegelSatz) => r.maxEinsatz != null || r.minGewinn != null || r.maxEinsatzAnteil != null || r.minVerkaufQm != null || r.maxSanierungQm != null;
 
@@ -111,7 +126,7 @@ function ausProfil(p: Profil): Partial<Vorlieben> {
     eigenkapital: p.equity ?? null,
     steuerModus: p.taxMode === "GMBH" ? "GMBH" : p.taxMode === "PRIVAT" ? "PRIVAT" : undefined,
     ohneTeilung: p.excludePartition ?? false,
-    regeln: regelnLesen((p as unknown as { radarRules?: unknown }).radarRules)
+    filter: filterLesen((p as unknown as { radarRules?: unknown }).radarRules)
   };
 }
 
@@ -183,11 +198,18 @@ export async function radarVorlieben(userId: string) {
     eigenkapital: nimm("eigenkapital", null),
     steuerModus: nimm("steuerModus", "PRIVAT"),
     ohneTeilung: gespeichert.ohneTeilung ?? false,
-    regeln: gespeichert.regeln ?? regelnLesen(null)
+    filter: []
   };
-  const vollstaendig = wirksam.gebiet === "BUNDESWEIT"
+  const sucheDa = wirksam.gebiet === "BUNDESWEIT"
     || (wirksam.gebiet === "LAENDER" ? wirksam.laender.length > 0 || wirksam.regionen.length > 0 : !!(wirksam.homePlz || wirksam.regionen.length));
-  return { gespeichert, vorschlag, grundlage, wirksam, vollstaendig };
+  // Noch keine Suchfilter gespeichert: die bisherige Suche aus dem Profil ist der erste Filter, in allen Portalen an
+  const eigene = gespeichert.filter ?? [];
+  wirksam.filter = eigene.length ? eigene : [{
+    id: "standard", name: "Meine Suche", portale: [...PORTALE], gebiet: wirksam.gebiet, laender: wirksam.laender, homePlz: wirksam.homePlz,
+    radiusKm: wirksam.radiusKm, regionen: wirksam.regionen, arten: wirksam.arten, minPreis: wirksam.minPreis, maxPreis: wirksam.maxPreis
+  }];
+  const vollstaendig = eigene.length > 0 || sucheDa;
+  return { gespeichert, vorschlag, grundlage, wirksam, vollstaendig, filterGespeichert: eigene.length > 0 };
 }
 
 // ── Suchlauf ─────────────────────────────────────────────────────────────────
@@ -237,7 +259,7 @@ function ausMarkt(m: MarktZeile): RadarObjekt {
   };
 }
 
-type Treffer = { o: RadarObjekt; km: number | null; vorab: number; kaufpreis: number };
+type Treffer = { o: RadarObjekt; km: number | null; vorab: number; kaufpreis: number; filter: Suchfilter };
 
 function regionPasst(o: RadarObjekt, regionen: string[]): boolean {
   if (!regionen.length) return false;
@@ -264,60 +286,67 @@ function landAusPlz(plz: string | null): string | null {
   return PLZ_LAND.find(([r]) => r.test(plz))?.[1] ?? null;
 }
 
+/** Besteht das Objekt diesen Suchfilter? Liefert die Vorab-Wertung oder null. */
+function pruefe(o: RadarObjekt, v: Vorlieben, f: Suchfilter, jetzt: number): Treffer | null {
+  const gruppen = o.gruppen;
+  if (f.arten.length ? !gruppen.some((g) => f.arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) return null;
+  const heim = plzPunkt(f.homePlz ?? v.homePlz);
+  const radius = f.radiusKm ?? 50;
+  let km: number | null = null;
+  const p = plzPunkt(o.plz);
+  if (heim && p) km = entfernungKm(heim, p);
+  const land = o.land ?? landAusPlz(o.plz);
+  const ortOk = f.gebiet === "BUNDESWEIT" ? true : f.gebiet === "LAENDER" ? !!land && f.laender.includes(land) : km != null && km <= radius;
+  if (!ortOk && !regionPasst(o, f.regionen)) return null;
+  const kaufpreis = o.preisBasis * KAUF_ANTEIL[o.quelle];
+  if (f.minPreis != null && kaufpreis < f.minPreis) return null;
+  if (f.maxPreis != null && kaufpreis > f.maxPreis) return null;
+  if (o.wohnflaeche) {
+    if (f.minWohnflaeche != null && o.wohnflaeche < f.minWohnflaeche) return null;
+    if (f.maxWohnflaeche != null && o.wohnflaeche > f.maxWohnflaeche) return null;
+  }
+
+  const massstab = f.gebiet === "UMKREIS" ? Math.max(radius, 1) : 500;
+  const sEntf = km != null ? Math.max(0, 1 - km / massstab) : 0.5;
+  let sPreis = 0.6;
+  if (f.minPreis != null || f.maxPreis != null) {
+    const lo = f.minPreis ?? 0, hi = f.maxPreis ?? lo * 3 + 100_000;
+    const mitte = (lo + hi) / 2, halb = Math.max(1, (hi - lo) / 2);
+    sPreis = Math.max(0, 1 - Math.abs(kaufpreis - mitte) / (halb * 1.3));
+  }
+  const sArt = f.arten.length ? 1 : gruppen.includes("mfh") ? 0.8 : 0.6;
+  let sZeit: number;
+  if (o.quelle === "ZVG") {
+    const tage = ((o.terminMs ?? 0) - jetzt) / 86_400_000;
+    sZeit = tage < 5 ? 0.3 : tage <= 60 ? 1 : 0.7;
+  } else {
+    // Anzeigen: je frischer, desto besser (wer zuerst schreibt, kommt zuerst dran)
+    const alt = (jetzt - o.eingangMs) / 86_400_000;
+    sZeit = alt <= 3 ? 1 : alt <= 14 ? 0.8 : 0.5;
+    if (o.kontakt === "gesendet") sZeit *= 0.8;
+  }
+  const sNeu = jetzt - o.eingangMs < 7 * 86_400_000 ? 1 : 0;
+  let vorab = 0.32 * sEntf + 0.28 * sPreis + 0.2 * sArt + 0.15 * sZeit + 0.05 * sNeu;
+  if (v.eigenkapital != null && v.eigenkapital < kaufpreis * 0.3) vorab -= 0.1;
+  return { o: { ...o, land }, km, vorab: Math.max(0, Math.min(1, vorab)), kaufpreis, filter: f };
+}
+
 export function vorauswahl(alle: RadarObjekt[], v: Vorlieben): { treffer: Treffer[]; nachFilter: number } {
   const jetzt = Date.now();
-  const heim = plzPunkt(v.homePlz);
-  const radius = v.radiusKm ?? 50;
   const treffer: Treffer[] = [];
   for (const o of alle) {
     if (o.quelle === "ZVG") {
       // Verkehrswerte unter 5.000 € sind Kleinstflaechen oder symbolische Werte (1,00 €) – keine Kandidaten
       if (o.preisBasis < 5000 || o.terminMs == null || o.terminMs < jetzt + 2 * 86_400_000) continue;
     } else if (o.preisBasis < 20_000) continue;
-    const gruppen = o.gruppen;
-    const regel = regelnFuer(v, o.quelle);
-    const arten = regel.arten?.length ? regel.arten : v.arten;
-    if (arten.length ? !gruppen.some((g) => arten.includes(g)) : !gruppen.some((g) => ["mfh", "wohnung", "haus", "gewerbe"].includes(g))) continue;
-    let km: number | null = null;
-    const p = plzPunkt(o.plz);
-    if (heim && p) km = entfernungKm(heim, p);
-    const land = o.land ?? landAusPlz(o.plz);
-    const ortOk = v.gebiet === "BUNDESWEIT" ? true : v.gebiet === "LAENDER" ? !!land && v.laender.includes(land) : km != null && km <= radius;
-    if (!ortOk && !regionPasst(o, v.regionen)) continue;
-    const kaufpreis = o.preisBasis * KAUF_ANTEIL[o.quelle];
-    if (v.minPreis != null && kaufpreis < v.minPreis * 0.8) continue;
-    if (v.maxPreis != null && kaufpreis > v.maxPreis * 1.15) continue;
-    // Feste Regeln des Portals: hart, ohne Toleranz
-    if (regel.minPreis != null && kaufpreis < regel.minPreis) continue;
-    if (regel.maxPreis != null && kaufpreis > regel.maxPreis) continue;
-    if (o.wohnflaeche) {
-      if (regel.minWohnflaeche != null && o.wohnflaeche < regel.minWohnflaeche) continue;
-      if (regel.maxWohnflaeche != null && o.wohnflaeche > regel.maxWohnflaeche) continue;
+    // Nur die im Portal eingeschalteten Suchfilter zaehlen; es reicht, EINEN zu bestehen (der beste gewinnt)
+    let best: Treffer | null = null;
+    for (const f of v.filter) {
+      if (!f.portale.includes(o.quelle)) continue;
+      const t = pruefe(o, v, f, jetzt);
+      if (t && (!best || t.vorab > best.vorab)) best = t;
     }
-
-    const massstab = v.gebiet === "UMKREIS" ? Math.max(radius, 1) : 500;
-    const sEntf = km != null ? Math.max(0, 1 - km / massstab) : 0.5;
-    let sPreis = 0.6;
-    if (v.minPreis != null || v.maxPreis != null) {
-      const lo = v.minPreis ?? 0, hi = v.maxPreis ?? lo * 3 + 100_000;
-      const mitte = (lo + hi) / 2, halb = Math.max(1, (hi - lo) / 2);
-      sPreis = Math.max(0, 1 - Math.abs(kaufpreis - mitte) / (halb * 1.3));
-    }
-    const sArt = arten.length ? 1 : gruppen.includes("mfh") ? 0.8 : 0.6;
-    let sZeit: number;
-    if (o.quelle === "ZVG") {
-      const tage = ((o.terminMs ?? 0) - jetzt) / 86_400_000;
-      sZeit = tage < 5 ? 0.3 : tage <= 60 ? 1 : 0.7;
-    } else {
-      // Anzeigen: je frischer, desto besser (wer zuerst schreibt, kommt zuerst dran)
-      const alt = (jetzt - o.eingangMs) / 86_400_000;
-      sZeit = alt <= 3 ? 1 : alt <= 14 ? 0.8 : 0.5;
-      if (o.kontakt === "gesendet") sZeit *= 0.8;
-    }
-    const sNeu = jetzt - o.eingangMs < 7 * 86_400_000 ? 1 : 0;
-    let vorab = 0.32 * sEntf + 0.28 * sPreis + 0.2 * sArt + 0.15 * sZeit + 0.05 * sNeu;
-    if (v.eigenkapital != null && v.eigenkapital < kaufpreis * 0.3) vorab -= 0.1;
-    treffer.push({ o: { ...o, land }, km, vorab: Math.max(0, Math.min(1, vorab)), kaufpreis });
+    if (best) treffer.push(best);
   }
   treffer.sort((a, b) => b.vorab - a.vorab || (a.o.terminMs ?? a.o.eingangMs) - (b.o.terminMs ?? b.o.eingangMs));
   return { treffer, nachFilter: treffer.length };
@@ -350,12 +379,13 @@ async function mitZeitlimit<T>(p: Promise<T>, ms: number): Promise<T | null> {
 
 export function vorliebenText(v: Vorlieben): string {
   const z: string[] = [];
-  if (v.gebiet === "BUNDESWEIT") z.push(`Gebiet: ganz Deutschland${v.homePlz ? ` (Wohnort PLZ ${v.homePlz}, Naehe ist ein Plus)` : ""}`);
-  else if (v.gebiet === "LAENDER") z.push(`Gebiet: ${v.laender.map((l) => LAENDER[l]?.name ?? l).join(", ")}${v.homePlz ? ` (Wohnort PLZ ${v.homePlz}, Naehe ist ein Plus)` : ""}`);
-  else if (v.homePlz) z.push(`Standort: PLZ ${v.homePlz}, Umkreis ${v.radiusKm ?? 50} km`);
-  if (v.regionen.length) z.push(`Regionen: ${v.regionen.join(", ")}`);
-  if (v.minPreis != null || v.maxPreis != null) z.push(`Kaufpreis: ${v.minPreis ?? 0} bis ${v.maxPreis ?? "offen"} EUR`);
-  z.push(`Objektarten: ${v.arten.length ? v.arten.join(", ") : "offen"}`);
+  for (const f of v.filter.filter((x) => x.portale.length)) {
+    const wo = f.gebiet === "BUNDESWEIT" ? "ganz Deutschland"
+      : f.gebiet === "LAENDER" ? f.laender.map((l) => LAENDER[l]?.name ?? l).join(", ")
+        : `Umkreis ${f.radiusKm ?? 50} km um PLZ ${f.homePlz ?? v.homePlz ?? "?"}`;
+    z.push(`Suchfilter "${f.name}": ${wo}${f.regionen.length ? ` + ${f.regionen.join(", ")}` : ""}; Objektarten ${f.arten.length ? f.arten.join(", ") : "offen"}; Kaufpreis ${f.minPreis ?? 0} bis ${f.maxPreis ?? "offen"} EUR`);
+  }
+  if (v.homePlz) z.push(`Wohnort: PLZ ${v.homePlz} (Naehe ist ein Plus)`);
   z.push(`Strategie: ${v.strategie === "FLIP" ? "Fix & Flip" : v.strategie === "HOLD" ? "Buy & Hold (vermieten)" : "Fix & Flip oder Buy & Hold"}`);
   if (v.sanierungsbudget != null) z.push(`Sanierungsbudget je Objekt: bis ${v.sanierungsbudget} EUR`);
   if (v.eigenkapital != null) z.push(`Eigenkapital: ${v.eigenkapital} EUR`);
@@ -477,7 +507,7 @@ async function radarLauf(userId: string, v: Vorlieben) {
   const b = vorauswahl(markt, v);
   // Je Quelle ein eigenes Kontingent, damit Anzeigen nicht von Versteigerungen verdraengt werden (und umgekehrt)
   // Rechnen feste Regeln mit (Einsatz, Gewinn ...), fallen nach der Bewertung Kandidaten weg -> etwas mehr pruefen
-  const mehr = (["ZVG", "KLEINANZEIGEN", "IMMOSCOUT24"] as const).some((q) => hatRechenRegel(regelnFuer(v, q))) ? 6 : 0;
+  const mehr = v.filter.some((f) => f.portale.length && hatRechenRegel(f)) ? 6 : 0;
   const marktAuswahl = b.treffer.slice(0, 12 + mehr);
   const auswahl = [...a.treffer.slice(0, (markt.length ? 14 : 18) + mehr), ...marktAuswahl];
 
@@ -542,15 +572,17 @@ async function radarLauf(userId: string, v: Vorlieben) {
       entfernungKm: t.km != null ? Math.round(t.km) : null,
       vorab: Math.round(t.vorab * 100),
       score: Math.max(0, Math.min(100, score)),
+      filter: t.filter.name,
       detail: d, ki, kennzahlen: kz
     };
   });
-  // Feste Regeln je Portal anwenden; wie viele dadurch wegfallen, sieht der Nutzer in der Uebersicht
+  // Rechen-Bedingungen des Suchfilters anwenden; wie viele dadurch wegfallen, sieht der Nutzer in der Uebersicht
   const aussortiert: Record<Quelle, number> = { ZVG: 0, KLEINANZEIGEN: 0, IMMOSCOUT24: 0 };
-  const flaecheVon = new Map(kandidaten.map((t) => [t.o.id, t.o.wohnflaeche ?? null]));
+  const trefferVon = new Map(kandidaten.map((t) => [t.o.id, t]));
   const bewertet = bewertetAlle.filter((k) => {
-    const wf = k.detail?.wohnflaeche ?? flaecheVon.get(k.id) ?? k.ki?.wohnflaeche_qm ?? null;
-    if (!regelVerstoss(regelnFuer(v, k.quelle), wf, k.ki, k.kennzahlen)) return true;
+    const t = trefferVon.get(k.id)!;
+    const wf = k.detail?.wohnflaeche ?? t.o.wohnflaeche ?? k.ki?.wohnflaeche_qm ?? null;
+    if (!regelVerstoss(t.filter, wf, k.ki, k.kennzahlen)) return true;
     aussortiert[k.quelle]++;
     return false;
   });

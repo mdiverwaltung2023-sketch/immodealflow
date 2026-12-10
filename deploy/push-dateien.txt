@@ -9,3 +9,4 @@ frontend/app/auctions/ZvgFeed.tsx
 backend/prisma/migrations/20261209220000_radar_beobachten/migration.sql
 frontend/app/new/page.tsx
 frontend/app/new/BeobachteteObjekte.tsx
+frontend/app/deal-radar/SuchfilterDialog.tsx

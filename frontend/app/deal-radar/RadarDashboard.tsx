@@ -9,11 +9,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
 import { ZvgBekanntmachungDialog } from "@/components/ZvgBekanntmachung";
 import VorliebenDialog from "./VorliebenDialog";
+import SuchfilterDialog from "./SuchfilterDialog";
 import ImmoMetricaZugang from "./ImmoMetricaZugang";
 import { ScoreRing, eur, eurKurz, pct, FARBE } from "./Diagramme";
 import {
-  ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, quelleVon, regelAktiv, tageBis, terminText, vorTagen,
-  type Kandidat, type QuelleId, type RadarAntwort
+  ARTEN, LAND_KURZ, LAND_NAME, QUELLEN, STRATEGIE_TEXT, filterText, quelleVon, tageBis, terminText, vorTagen,
+  type Kandidat, type QuelleId, type RadarAntwort, type Suchfilter
 } from "./typen";
 
 
@@ -102,6 +103,7 @@ function KandidatKarte({ k, rang, onBekanntmachung, dealId, onBeobachten }: {
           <Adresse adresse={k.address ?? (k.plz && k.city ? `${k.plz} ${k.city}` : null)} ersatz={zvg ? `Amtsgericht ${k.court}` : null} />
           <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
             <QuelleBadge q={q} />
+            {k.filter ? <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-medium text-white" title="Gefunden über diesen Suchfilter">{k.filter}</span> : null}
             {k.entfernungKm != null ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600">{k.entfernungKm} km</span> : null}
             {k.land ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600" title={LAND_NAME[k.land]}>{LAND_KURZ[k.land] ?? k.land}</span> : null}
             {zvg && k.auctionDate ? <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-700">Termin {tageBis(k.auctionDate)}</span> : null}
@@ -172,6 +174,9 @@ export default function RadarDashboard() {
   const [marktInfo, setMarktInfo] = useState<string | null>(null);
   const [beobachtetLokal, setBeobachtetLokal] = useState<Record<string, string>>({});
   const [hinweis, setHinweis] = useState<string | null>(null);
+  const [filterOffen, setFilterOffen] = useState<{ f: Suchfilter; neu: boolean } | null>(null);
+  const [filterSpeichert, setFilterSpeichert] = useState(false);
+  const [filterGeaendert, setFilterGeaendert] = useState(false);
 
   async function beobachten(k: Kandidat) {
     const zvg = quelleVon(k) === "ZVG";
@@ -220,8 +225,27 @@ export default function RadarDashboard() {
     return () => { window.clearTimeout(t); window.clearInterval(s); };
   }, [daten, laden]);
 
+  // Suchfilter: immer die ganze Liste speichern (PUT /radar/vorlieben { filter })
+  async function filterSpeichern(liste: Suchfilter[]): Promise<boolean> {
+    setFilterSpeichert(true);
+    try {
+      const res = await apiFetch("/radar/vorlieben", { method: "PUT", body: JSON.stringify({ filter: liste }) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; vorlieben?: RadarAntwort["vorlieben"] };
+      if (!res.ok || !j.vorlieben) throw new Error(j.error || `Speichern fehlgeschlagen (${res.status})`);
+      setDaten((d) => (d ? { ...d, vorlieben: j.vorlieben! } : d));
+      setFilterGeaendert(true);
+      return true;
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : "Speichern fehlgeschlagen");
+      return false;
+    } finally {
+      setFilterSpeichert(false);
+    }
+  }
+
   async function suchen() {
     setFehler(null);
+    setFilterGeaendert(false);
     const res = await apiFetch("/radar/lauf", { method: "POST" });
     if (!res.ok && res.status !== 409) {
       const j = (await res.json().catch(() => ({}))) as { error?: string };
@@ -249,17 +273,20 @@ export default function RadarDashboard() {
   const laeuft = daten.status === "laeuft";
 
   const vorliebenChips = [
-    v.gebiet === "BUNDESWEIT" ? "Bundesweit"
-      : v.gebiet === "LAENDER" ? (v.laender.length > 3 ? `${v.laender.length} Bundesländer` : v.laender.map((l) => LAND_NAME[l] ?? l).join(", ") || null)
-        : v.homePlz ? `${v.radiusKm ?? 50} km um ${v.homePlz}` : null,
-    v.regionen.length ? v.regionen.join(", ") : null,
-    v.minPreis != null || v.maxPreis != null ? `${v.minPreis != null ? eurKurz(v.minPreis) : "0"} – ${v.maxPreis != null ? eurKurz(v.maxPreis) : "offen"}` : null,
-    v.arten.length ? v.arten.map((a) => ARTEN.find((x) => x.id === a)?.label ?? a).join(", ") : "alle Wohnobjekte",
     STRATEGIE_TEXT[v.strategie],
     v.steuerModus === "GMBH" ? "über GmbH" : "privat",
-    v.regeln && (v.regeln.gleich ? regelAktiv(v.regeln.alle) : sichtbareQuellen.some((q) => regelAktiv(v.regeln![q.id])))
-      ? (v.regeln.gleich ? "feste Regeln aktiv" : "feste Regeln je Portal") : null
+    v.eigenkapital != null ? `${eurKurz(v.eigenkapital)} Eigenkapital` : null
   ].filter(Boolean) as string[];
+  const suchfilter = v.filter ?? [];
+  const portalIds = sichtbareQuellen.map((q) => q.id);
+  // In welchem Portal schalten die Filter-Knoepfe? Im Reiter eines Portals dort; gibt es nur eines, dann das.
+  const schaltPortal: QuelleId | null = reiter !== "ALLE" ? reiter : portalIds.length === 1 ? portalIds[0] : null;
+  const filterUmschalten = (f: Suchfilter, p: QuelleId) =>
+    void filterSpeichern(suchfilter.map((x) => (x.id !== f.id ? x : { ...x, portale: x.portale.includes(p) ? x.portale.filter((q) => q !== p) : [...x.portale, p] })));
+  const neuerFilter = (): Suchfilter => ({
+    id: `f${Date.now().toString(36)}`, name: "", portale: schaltPortal ? [schaltPortal] : [...portalIds], gebiet: "UMKREIS", laender: [],
+    homePlz: v.homePlz, radiusKm: 50, regionen: [], arten: [], minPreis: null, maxPreis: null
+  });
   const aussortiert = Object.values(erg?.jeQuelle ?? {}).reduce((s, q) => s + (q.regeln ?? 0), 0);
 
   // Kein Standort/keine Region: Vorlieben direkt auf der Seite abfragen
@@ -274,7 +301,7 @@ export default function RadarDashboard() {
           </div>
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <VorliebenDialog vorlieben={daten.vorlieben} eingebettet quellen={(daten.quellen?.markt ? ["ZVG", "KLEINANZEIGEN", "IMMOSCOUT24"] : ["ZVG"])} onGespeichert={(neu) => { setDaten({ ...daten, vorlieben: neu }); void suchen(); }} />
+          <VorliebenDialog vorlieben={daten.vorlieben} eingebettet onGespeichert={(neu) => { setDaten({ ...daten, vorlieben: neu }); void suchen(); }} />
         </div>
       </div>
     );
@@ -301,6 +328,51 @@ export default function RadarDashboard() {
             {laeuft ? "Sucht …" : erg ? "Neu suchen" : "Kandidaten suchen"}
           </button>
         </div>
+      </div>
+
+      {/* Suchfilter: Knoepfe, je Portal an- und abschaltbar */}
+      <div className="rounded-2xl border border-zinc-200 bg-white p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Suchfilter</span>
+          {suchfilter.map((f) => {
+            const q = schaltPortal ? QUELLEN.find((x) => x.id === schaltPortal)! : null;
+            const an = schaltPortal ? f.portale.includes(schaltPortal) : f.portale.some((p) => portalIds.includes(p));
+            return (
+              <span key={f.id} className="inline-flex overflow-hidden rounded-full border text-xs"
+                style={an ? { borderColor: q?.farbe ?? "#18181b", background: q?.hell ?? "#f4f4f5" } : { borderColor: "#e4e4e7", background: "#fff" }}>
+                <button type="button" disabled={filterSpeichert}
+                  onClick={() => (schaltPortal ? filterUmschalten(f, schaltPortal) : setFilterOffen({ f, neu: false }))}
+                  title={`${filterText(f)}${schaltPortal ? ` – klicken zum ${an ? "Abschalten" : "Einschalten"} bei ${q!.name}` : " – klicken zum Bearbeiten"}`}
+                  className={`flex items-center gap-1.5 py-1.5 pl-3 pr-2 font-medium ${an ? "text-zinc-900" : "text-zinc-400"}`}>
+                  {schaltPortal ? <span className="h-2 w-2 rounded-full" style={{ background: an ? q!.farbe : "#d4d4d8" }} /> : null}
+                  {f.name}
+                  {!schaltPortal ? (
+                    <span className="flex gap-0.5">
+                      {sichtbareQuellen.map((x) => <span key={x.id} title={x.name} className="h-1.5 w-1.5 rounded-full" style={{ background: f.portale.includes(x.id) ? x.farbe : "#e4e4e7" }} />)}
+                    </span>
+                  ) : null}
+                </button>
+                <button type="button" onClick={() => setFilterOffen({ f, neu: false })} title="Suchfilter bearbeiten"
+                  className="border-l border-zinc-200/70 px-2 text-zinc-400 hover:text-zinc-900">✎</button>
+              </span>
+            );
+          })}
+          <button type="button" onClick={() => setFilterOffen({ f: neuerFilter(), neu: true })}
+            className="rounded-full border border-dashed border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-900">
+            + Suchfilter
+          </button>
+        </div>
+        <div className="mt-1.5 text-[11px] text-zinc-500">
+          {schaltPortal
+            ? `Klick schaltet einen Filter bei „${QUELLEN.find((x) => x.id === schaltPortal)!.name}“ an oder ab. Ein Objekt erscheint, wenn es einen eingeschalteten Filter besteht.`
+            : "Zum An- und Abschalten den Reiter eines Portals wählen. Die Punkte zeigen, wo ein Filter eingeschaltet ist."}
+        </div>
+        {filterGeaendert && !laeuft ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Suchfilter geändert – die Liste unten ist noch vom letzten Suchlauf.
+            <button type="button" onClick={suchen} className="rounded-lg bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700">Jetzt neu suchen</button>
+          </div>
+        ) : null}
       </div>
 
       {/* Quellen-Reiter: was gehoert wozu */}
@@ -434,16 +506,15 @@ export default function RadarDashboard() {
 
           {aussortiert > 0 ? (
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
-              {aussortiert} bewertete {aussortiert === 1 ? "Objekt hat" : "Objekte haben"} Ihre festen Regeln nicht bestanden und {aussortiert === 1 ? "wird" : "werden"} nicht gezeigt.{" "}
-              <button type="button" onClick={() => setDialog(true)} className="text-indigo-600 hover:underline">Regeln ansehen</button>
+              {aussortiert} bewertete {aussortiert === 1 ? "Objekt hat" : "Objekte haben"} die weiteren Bedingungen Ihrer Suchfilter nicht bestanden und {aussortiert === 1 ? "wird" : "werden"} nicht gezeigt.
             </div>
           ) : null}
 
           {top.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
               {reiter === "ALLE" ? "Zu Ihren Vorlieben passt gerade kein Objekt." : `In „${QUELLEN.find((q) => q.id === reiter)?.name}“ passt beim letzten Suchlauf nichts zu Ihren Vorlieben.`}{" "}
-              Größerer Umkreis oder weitere Preisspanne?
-              <div className="mt-3"><button type="button" onClick={() => setDialog(true)} className="text-indigo-600 underline">Vorlieben anpassen</button></div>
+
+              <div className="mt-3"><span className="text-zinc-500">Suchfilter oben anpassen oder einschalten, dann neu suchen.</span></div>
             </div>
           ) : (
             <div>
@@ -494,9 +565,26 @@ export default function RadarDashboard() {
       {dialog ? (
         <VorliebenDialog
           vorlieben={daten.vorlieben}
-          quellen={sichtbareQuellen.map((q) => q.id)}
+          ohneSuche
           onClose={() => setDialog(false)}
           onGespeichert={(neu) => { setDialog(false); setDaten({ ...daten, vorlieben: neu }); void suchen(); }}
+        />
+      ) : null}
+
+      {filterOffen ? (
+        <SuchfilterDialog
+          filter={filterOffen.f}
+          neu={filterOffen.neu}
+          portale={portalIds}
+          speichert={filterSpeichert}
+          onClose={() => setFilterOffen(null)}
+          onSpeichern={async (f) => {
+            const liste = filterOffen.neu ? [...suchfilter, f] : suchfilter.map((x) => (x.id === f.id ? f : x));
+            if (await filterSpeichern(liste)) setFilterOffen(null);
+          }}
+          onLoeschen={!filterOffen.neu && suchfilter.length > 1 ? async () => {
+            if (await filterSpeichern(suchfilter.filter((x) => x.id !== filterOffen.f.id))) setFilterOffen(null);
+          } : undefined}
         />
       ) : null}
 
