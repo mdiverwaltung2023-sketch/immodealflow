@@ -35,7 +35,7 @@ import {
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
 import {
-  fetchZvgAnhang, fetchZvgDetail, LAENDER, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
+  fetchZvgAnhang, fetchZvgDetail, LAENDER, reparierBestand, repariere, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
 import { GRUPPE_ZU_ASSET, radarAnreicherung, radarBeobachtet, radarLaeuft, radarStarten, filterLesen, radarVorlieben, szenarioDaten } from "./lib/radar.js";
 import { marktErlaubt, marktStatus, startMarktScheduler, syncMarkt, zugangLoeschen, zugangSpeichern } from "./lib/markt.js";
@@ -1278,8 +1278,11 @@ app.get("/zvg/:id/foto", async (req, res) => {
 
 // POST /zvg/:id/uebernehmen – Termin in die eigenen Deals holen (Property + AuctionInfo).
 app.post("/zvg/:id/uebernehmen", async (req, res) => {
-  const z = await prisma.zvgListing.findUnique({ where: { id: req.params.id } });
-  if (!z) return res.status(404).json({ error: "Termin nicht gefunden" });
+  const roh = await prisma.zvgListing.findUnique({ where: { id: req.params.id } });
+  if (!roh) return res.status(404).json({ error: "Termin nicht gefunden" });
+  // Umlaute reparieren, bevor irgendetwas in den Deal kopiert wird (Marco 14.12.2026: "DÃ¼sseldorf")
+  const z = { ...roh, address: repariere(roh.address), city: repariere(roh.city), court: repariere(roh.court),
+    objectType: repariere(roh.objectType) };
 
   const schonDa = await prisma.property.findFirst({
     where: { ownerId: req.userId!, OR: [{ radarQuelleId: z.id }, { auction: { is: { sourceUrl: z.detailUrl } } }] },
@@ -8148,6 +8151,9 @@ app.get("/me/trust-score", async (req, res) => {
 registerKalender(app);
 
 const port = Number(process.env.PORT ?? 4000);
+reparierBestand()
+  .then((n) => { if (n > 0) console.log(`[zvg] Umlaute im Bestand repariert: ${n} Datensaetze`); })
+  .catch((e) => console.error("[zvg] Umlaut-Reparatur fehlgeschlagen", e));
 startZvgScheduler();
 startMarktScheduler();
 startKalenderScheduler();

@@ -14,6 +14,7 @@
 
 import https from "node:https";
 import { prisma } from "./prisma.js";
+import { Prisma } from "@prisma/client";
 
 export type ZvgRow = {
   zvgId: string;
@@ -93,6 +94,39 @@ export function repariere(s: string | null): string | null {
   let r = s;
   for (const [re, ok] of MOJIBAKE) r = r.replace(re, ok);
   return r;
+}
+
+/** Einmalig beim Start: kaputte Umlaute (Ã¼, ÃŸ …) im Bestand reparieren – Katalog, uebernommene
+ *  Objekte (Titel, Lage) und Versteigerungsdaten. Laeuft nur ueber Zeilen, die Ã/Â/â enthalten. */
+export async function reparierBestand(): Promise<number> {
+  // Feldname dynamisch -> fuer Prisma als passender Where-Typ ausgeben
+  const enthaelt = <T>(f: string): T[] => ["Ã", "Â", "â"].map((z) => ({ [f]: { contains: z } }) as unknown as T);
+  type ZW = Prisma.ZvgListingWhereInput; type PW = Prisma.PropertyWhereInput; type AW = Prisma.AuctionInfoWhereInput;
+  let n = 0;
+  for (const z of await prisma.zvgListing.findMany({
+    where: { OR: [...enthaelt<ZW>("address"), ...enthaelt<ZW>("city"), ...enthaelt<ZW>("court"), ...enthaelt<ZW>("objectType")] }
+  })) {
+    await prisma.zvgListing.update({ where: { id: z.id }, data: {
+      address: repariere(z.address), city: repariere(z.city), court: repariere(z.court), objectType: repariere(z.objectType)
+    } });
+    n++;
+  }
+  for (const p of await prisma.property.findMany({
+    where: { OR: [...enthaelt<PW>("title"), ...enthaelt<PW>("location")] }, select: { id: true, title: true, location: true }
+  })) {
+    await prisma.property.update({ where: { id: p.id }, data: { title: repariere(p.title), location: repariere(p.location) } });
+    n++;
+  }
+  for (const a of await prisma.auctionInfo.findMany({
+    where: { OR: [...enthaelt<AW>("auctionLocation"), ...enthaelt<AW>("notes")] }, select: { id: true, auctionLocation: true, notes: true }
+  })) {
+    await prisma.auctionInfo.update({ where: { id: a.id }, data: {
+      auctionLocation: repariere(a.auctionLocation), notes: repariere(a.notes)
+    } });
+    n++;
+  }
+  if (n > 0) katalogVeraltet();
+  return n;
 }
 
 function text(html: string): string {
@@ -372,8 +406,8 @@ async function syncLand(land: string): Promise<{ gelesen: number; neu: number; e
     let neu = 0;
     for (const r of rows) {
       const daten = {
-        land, court: r.court, caseNumber: r.caseNumber, objectType: r.objectType, address: r.address, plz: r.plz,
-        city: r.city, marketValue: r.marketValue, auctionDate: r.auctionDate, sourceUpdated: r.sourceUpdated,
+        land, court: repariere(r.court), caseNumber: r.caseNumber, objectType: repariere(r.objectType),
+        address: repariere(r.address), plz: r.plz, city: repariere(r.city), marketValue: r.marketValue, auctionDate: r.auctionDate, sourceUpdated: r.sourceUpdated,
         detailUrl: r.detailUrl, active: true, lastSeenAt: new Date()
       };
       await prisma.zvgListing.upsert({ where: { zvgId: r.zvgId }, create: { zvgId: r.zvgId, ...daten }, update: daten });

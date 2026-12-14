@@ -1,1 +1,1 @@
-Oikos: Endpunkt /eidos/zvg-brief - drei kommende Zwangsversteigerungen (Wohnimmobilien, 14-150 Tage, ohne Strasse) nahe einer PLZ fuer den Eidos-Brief an Immobiliengesellschaften; Shared-Secret EIDOS_API_SECRET
+Oikos: kaputte Umlaute (DÃ¼sseldorf, StraÃŸe) bei beobachteten Objekten repariert. Ursache: Uebernehmen aus dem Versteigerungskatalog kopierte Adresse/Ort/Amtsgericht ungefiltert aus der Rohtabelle. Jetzt: Reparatur beim Speichern des ZVG-Abrufs, beim Uebernehmen und einmalig beim Start fuer den Bestand (Katalog, Objekttitel, Lage, Amtsgericht, Hinweise).

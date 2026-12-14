@@ -1,1 +1,2 @@
+backend/src/lib/zvg.ts
 backend/src/index.ts
