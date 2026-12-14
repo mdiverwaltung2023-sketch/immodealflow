@@ -151,6 +151,75 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 // ueber ein geteiltes Geheimnis (EIDOS_API_SECRET), Stil wie Eidos' ?secret=.
 // Liefert aktive Listings (optional auf EIDOS_OWNER_ID gefiltert) im vom
 // Copilot erwarteten Schema. Read-only.
+// --- Eidos Brief-Autopilot: 2-3 kommende Zwangsversteigerungen nahe einer PLZ (Marco 14.12.2026) ----------
+// Fuer den Brief an neu gegruendete Immobiliengesellschaften. Server-zu-Server, Shared-Secret wie /eidos/exposes.
+// Liefert NUR oeffentliche Angaben aus der Terminliste des ZVG-Portals, bewusst OHNE Strasse/Hausnummer
+// (auf einem Werbebrief nennen wir nur PLZ und Ort) und nur Wohnimmobilien mit Termin in 14 bis 150 Tagen.
+app.get("/eidos/zvg-brief", async (req, res) => {
+  const secret = process.env.EIDOS_API_SECRET ?? "";
+  if (!secret) return res.status(503).json({ error: "EIDOS_API_SECRET ist nicht konfiguriert." });
+  const provided =
+    (typeof req.query.secret === "string" ? req.query.secret : "") ||
+    (typeof req.headers["x-eidos-secret"] === "string" ? (req.headers["x-eidos-secret"] as string) : "");
+  if (provided !== secret) return res.status(401).json({ error: "Ungueltiges Eidos-Secret." });
+  try {
+    const plz = (typeof req.query.plz === "string" ? req.query.plz : "").trim();
+    const n = Math.min(Math.max(parseInt(String(req.query.n ?? "3"), 10) || 3, 1), 5);
+    const { plzPunkt, entfernungKm } = await import("./lib/geo.js");
+    const { objektArten } = await import("./lib/zvg.js");
+    const jetzt = Date.now();
+    const rows = await prisma.zvgListing.findMany({
+      where: { active: true, land: "nw",
+               auctionDate: { gte: new Date(jetzt + 14 * 86_400_000), lte: new Date(jetzt + 150 * 86_400_000) } },
+      select: { zvgId: true, court: true, objectType: true, plz: true, city: true, marketValue: true, auctionDate: true },
+      take: 5000,
+    });
+    const heim = plzPunkt(plz);
+    const kandidaten = rows
+      .filter((r) => r.marketValue && r.marketValue >= 30_000 && r.plz && r.city)
+      .map((r) => ({ r, art: objektArten(r.objectType) }))
+      .filter((x) => x.art.gruppen.some((g) => g === "wohnung" || g === "mfh" || g === "haus"))
+      .map((x) => {
+        const p = plzPunkt(x.r.plz);
+        const km = heim && p ? entfernungKm(heim, p) : null;
+        return { ...x, km };
+      })
+      .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || (a.r.auctionDate!.getTime() - b.r.auctionDate!.getTime()));
+    // Moeglichst verschiedene Objektarten zeigen (nicht dreimal dieselbe Gruppe), naechste zuerst
+    const gewaehlt: typeof kandidaten = [];
+    const gruppenGenutzt = new Set<string>();
+    for (const k of kandidaten) {
+      if (gewaehlt.length >= n) break;
+      if (k.km != null && k.km > 60) break;
+      if (gruppenGenutzt.has(k.art.haupt) && kandidaten.length > n * 3 && gewaehlt.length < n - 1) continue;
+      gewaehlt.push(k); gruppenGenutzt.add(k.art.haupt);
+    }
+    for (const k of kandidaten) {   // auffuellen, falls die Vielfalt-Regel zu wenig gelassen hat
+      if (gewaehlt.length >= n) break;
+      if (k.km != null && k.km > 60) break;
+      if (!gewaehlt.includes(k)) gewaehlt.push(k);
+    }
+    const gesamt = kandidaten.filter((k) => k.km == null || k.km <= 60).length;
+    res.json({
+      gesamtImUmkreis: gesamt,
+      katalogNrw: rows.length,
+      termine: gewaehlt.map((k) => ({
+        zvgId: k.r.zvgId,
+        objektart: k.r.objectType,
+        plz: k.r.plz,
+        ort: k.r.city,
+        amtsgericht: k.r.court,
+        verkehrswert: k.r.marketValue,
+        termin: k.r.auctionDate,
+        km: k.km != null ? Math.round(k.km) : null,
+      })),
+    });
+  } catch (e) {
+    console.error("[eidos/zvg-brief]", e);
+    res.status(500).json({ error: "Abfrage fehlgeschlagen" });
+  }
+});
+
 app.get("/eidos/exposes", async (req, res) => {
   const secret = process.env.EIDOS_API_SECRET ?? "";
   if (!secret) {

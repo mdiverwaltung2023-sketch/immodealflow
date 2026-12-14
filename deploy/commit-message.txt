@@ -1,4 +1,1 @@
-Oikos: Deal-Radar - Suchfilter mit Namen (wo, was, Preis), je Portal an- und abschaltbar; ersetzt die festen Regeln; Vorlieben fragen den Preis nicht mehr doppelt ab
-
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01DyCnSNC6YaQ6V8mgUFZYsf
+Oikos: Endpunkt /eidos/zvg-brief - drei kommende Zwangsversteigerungen (Wohnimmobilien, 14-150 Tage, ohne Strasse) nahe einer PLZ fuer den Eidos-Brief an Immobiliengesellschaften; Shared-Secret EIDOS_API_SECRET
