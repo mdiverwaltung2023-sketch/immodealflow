@@ -18,7 +18,7 @@ const PaketSchema = z.object({
   stripeReady: z.boolean()
 });
 
-type Search = { paket?: string };
+type Search = { paket?: string; t?: string };
 
 const PREIS_FALLBACK = "39 €";
 
@@ -49,6 +49,9 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
   const preis = status?.preis ?? PREIS_FALLBACK;
   const erfolg = searchParams?.paket === "erfolg";
   const abgebrochen = searchParams?.paket === "abgebrochen";
+  // Brief-Token aus der Eidos-Kampagne: bleibt ueber Anmeldung/Registrierung erhalten und geht mit in die Buchung.
+  const t = /^[A-Za-z0-9_-]{8,64}$/.test(searchParams?.t ?? "") ? (searchParams?.t as string) : "";
+  const zurueck = encodeURIComponent(t ? `/investor-paket?t=${t}` : "/investor-paket");
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-10">
@@ -110,7 +113,7 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
           </div>
         ) : userId ? (
           <div className="space-y-3">
-            <PaketStart label={`Investor-Paket für ${preis} im Monat buchen`} />
+            <PaketStart label={`Investor-Paket für ${preis} im Monat buchen`} t={t || undefined} />
             <p className="text-center text-xs text-zinc-500">
               Sichere Zahlung über Stripe. Domos und Nous werden für {status?.email || "Ihre E-Mail-Adresse"} freigeschaltet.
             </p>
@@ -118,14 +121,14 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
         ) : (
           <div className="space-y-3">
             <Link
-              href="/sign-up?redirect_url=/investor-paket"
+              href={`/sign-up?redirect_url=${zurueck}`}
               className="block w-full rounded-xl bg-indigo-600 px-5 py-3 text-center text-base font-semibold text-white shadow-sm hover:bg-indigo-700"
             >
               Zugang anlegen und Paket buchen
             </Link>
             <p className="text-center text-sm text-zinc-600">
               Schon ein Konto?{" "}
-              <Link href="/sign-in?redirect_url=/investor-paket" className="font-semibold text-indigo-700 underline">
+              <Link href={`/sign-in?redirect_url=${zurueck}`} className="font-semibold text-indigo-700 underline">
                 Anmelden
               </Link>
               {" · "}

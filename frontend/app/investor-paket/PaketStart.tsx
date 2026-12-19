@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useApiFetch } from "@/lib/client-fetch";
 
 /** Startet den Stripe-Checkout fuer das Investor-Paket (nur angemeldet). */
-export function PaketStart({ label }: { label: string }) {
+export function PaketStart({ label, t }: { label: string; t?: string }) {
   const apiFetch = useApiFetch();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -13,7 +13,7 @@ export function PaketStart({ label }: { label: string }) {
     setBusy(true);
     setErr(null);
     try {
-      const res = await apiFetch("/me/paket/checkout", { method: "POST", body: "{}" });
+      const res = await apiFetch("/me/paket/checkout", { method: "POST", body: JSON.stringify(t ? { t } : {}) });
       const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !data.url) throw new Error(data.error || `Start fehlgeschlagen (${res.status})`);
       window.location.href = data.url;

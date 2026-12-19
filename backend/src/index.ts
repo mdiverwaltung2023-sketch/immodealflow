@@ -152,6 +152,32 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 // ueber ein geteiltes Geheimnis (EIDOS_API_SECRET), Stil wie Eidos' ?secret=.
 // Liefert aktive Listings (optional auf EIDOS_OWNER_ID gefiltert) im vom
 // Copilot erwarteten Schema. Read-only.
+// --- Eidos Brief-Autopilot: Buchungen des Investor-Pakets (Marco 19.12.2026) ----------------------------------
+// Eidos holt stuendlich ab, welche Brief-Tokens zu einer Paket-Buchung gefuehrt haben, und macht den Lead zum
+// Kunden (Folge-Mails stoppen). Server-zu-Server, gleiches Geheimnis wie /eidos/zvg-brief. Liefert NUR Token,
+// Status und Datum – keine Namen, E-Mails oder Zahlungsdaten.
+app.get("/eidos/paket-buchungen", async (req, res) => {
+  const secret = process.env.EIDOS_API_SECRET ?? "";
+  if (!secret) return res.status(503).json({ error: "EIDOS_API_SECRET ist nicht konfiguriert." });
+  const provided =
+    (typeof req.query.secret === "string" ? req.query.secret : "") ||
+    (typeof req.headers["x-eidos-secret"] === "string" ? (req.headers["x-eidos-secret"] as string) : "");
+  if (provided !== secret) return res.status(401).json({ error: "Ungueltiges Eidos-Secret." });
+  const rows = await prisma.user.findMany({
+    where: { paketRef: { not: null }, paketStatus: { not: null } },
+    select: { paketRef: true, paketStatus: true, updatedAt: true },
+    take: 2000
+  });
+  return res.json({
+    buchungen: rows.map((r) => ({
+      t: r.paketRef,
+      status: r.paketStatus,
+      aktiv: paketAktivStatus(r.paketStatus),
+      seit: r.updatedAt
+    }))
+  });
+});
+
 // --- Eidos Brief-Autopilot: 2-3 kommende Zwangsversteigerungen nahe einer PLZ (Marco 14.12.2026) ----------
 // Fuer den Brief an neu gegruendete Immobiliengesellschaften. Server-zu-Server, Shared-Secret wie /eidos/exposes.
 // Liefert NUR oeffentliche Angaben aus der Terminliste des ZVG-Portals, bewusst OHNE Strasse/Hausnummer
@@ -4079,6 +4105,9 @@ app.get("/me/paket", async (req, res) => {
 // POST /me/paket/checkout — startet den Stripe-Checkout fuer das Paket
 app.post("/me/paket/checkout", async (req, res) => {
   if (!stripe) return res.status(503).json({ error: "Stripe not configured" });
+  // Brief-Token aus der Eidos-Kampagne (QR-Code → Antwortseite → hierher). Nur Zeichen eines Tokens.
+  const rohRef = typeof req.body?.t === "string" ? req.body.t.trim() : "";
+  const paketRef = /^[A-Za-z0-9_-]{8,64}$/.test(rohRef) ? rohRef : null;
   const user = await prisma.user.findUnique({
     where: { id: req.userId! },
     select: { id: true, email: true, name: true, stripeCustomerId: true, paketStatus: true }
@@ -4113,7 +4142,9 @@ app.post("/me/paket/checkout", async (req, res) => {
   const frontend = (process.env.FRONTEND_ORIGIN?.split(",")[0] ?? "https://infinityoikos.com").trim();
   // Die E-Mail im Abo ist die einzige Verbindung zu Domos und Nous. Sie stammt aus dem
   // Oikos-Konto (bei Clerk bestaetigt), nie aus einer Eingabe im Checkout.
-  const meta = { userId: user.id, kind: PAKET_KIND, paket_email: email };
+  if (paketRef) await prisma.user.update({ where: { id: user.id }, data: { paketRef } });
+  const meta: Record<string, string> = { userId: user.id, kind: PAKET_KIND, paket_email: email };
+  if (paketRef) meta.eidos_ref = paketRef;
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,

@@ -1,6 +1,4 @@
 backend/src/index.ts
-backend/src/lib/investorPaket.ts
 backend/prisma/schema.prisma
-backend/prisma/migrations/20261219090000_investor_paket
+backend/prisma/migrations/20261219110000_paket_ref
 frontend/app/investor-paket
-frontend/middleware.ts

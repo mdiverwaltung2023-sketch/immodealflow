@@ -421,6 +421,7 @@ model User {
   paketStatus         String?   // Stripe-Status: active, past_due, canceled ...
   paketSubscriptionId String?   @unique
   paketValidUntil     DateTime?
+  paketRef            String?   // Brief-Token aus der Eidos-Kampagne (t=...), fuer die Zuordnung der Buchung
 
   // --- Coin-System (Phase H1) ---
   // coinsBalance ist denormalisiert; Quelle der Wahrheit ist sum(CoinTransaction.amount).
