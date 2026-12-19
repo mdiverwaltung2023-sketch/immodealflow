@@ -34,6 +34,7 @@ import {
 } from "./lib/claude.js";
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
+import { PAKET_KIND, paketAktivStatus, paketPeriodenEnde, paketPreisId, paketPreisText } from "./lib/investorPaket.js";
 import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, reparierBestand, repariere, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
 } from "./lib/zvg.js";
@@ -4054,6 +4055,81 @@ app.post("/me/billing/portal", async (req, res) => {
   return res.json({ url: portal.url });
 });
 
+// =========================================================
+// Investor-Paket (19.12.2026): Oikos + Domos + Nous zum Festpreis
+// =========================================================
+
+// GET /me/paket — Status des Investor-Pakets
+app.get("/me/paket", async (req, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId! },
+    select: { email: true, paketStatus: true, paketValidUntil: true }
+  });
+  if (!user) return res.status(404).json({ error: "Not found" });
+  return res.json({
+    aktiv: paketAktivStatus(user.paketStatus),
+    status: user.paketStatus,
+    gueltigBis: user.paketValidUntil,
+    email: user.email,
+    preis: paketPreisText(),
+    stripeReady: !!stripe
+  });
+});
+
+// POST /me/paket/checkout — startet den Stripe-Checkout fuer das Paket
+app.post("/me/paket/checkout", async (req, res) => {
+  if (!stripe) return res.status(503).json({ error: "Stripe not configured" });
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId! },
+    select: { id: true, email: true, name: true, stripeCustomerId: true, paketStatus: true }
+  });
+  if (!user) return res.status(404).json({ error: "Not found" });
+  if (paketAktivStatus(user.paketStatus)) {
+    return res.status(409).json({ error: "Das Investor-Paket ist bereits aktiv." });
+  }
+  const email = (user.email || "").trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: "Für das Paket wird eine E-Mail-Adresse im Konto benötigt." });
+
+  let priceId: string;
+  try {
+    priceId = await paketPreisId(stripe);
+  } catch (e) {
+    console.error("Investor-Paket: Preis nicht anlegbar:", e);
+    return res.status(503).json({ error: "Preis konnte in Stripe nicht angelegt werden." });
+  }
+
+  let customerId = user.stripeCustomerId;
+  if (!customerId) {
+    const customer = await stripe.customers.create({
+      email,
+      name: user.name ?? undefined,
+      preferred_locales: ["de"],
+      metadata: { userId: user.id, app: "oikos" }
+    });
+    customerId = customer.id;
+    await prisma.user.update({ where: { id: user.id }, data: { stripeCustomerId: customerId } });
+  }
+
+  const frontend = (process.env.FRONTEND_ORIGIN?.split(",")[0] ?? "https://infinityoikos.com").trim();
+  // Die E-Mail im Abo ist die einzige Verbindung zu Domos und Nous. Sie stammt aus dem
+  // Oikos-Konto (bei Clerk bestaetigt), nie aus einer Eingabe im Checkout.
+  const meta = { userId: user.id, kind: PAKET_KIND, paket_email: email };
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    customer: customerId,
+    line_items: [{ price: priceId, quantity: 1 }],
+    success_url: `${frontend}/investor-paket?paket=erfolg`,
+    cancel_url: `${frontend}/investor-paket?paket=abgebrochen`,
+    allow_promotion_codes: true,
+    billing_address_collection: "required",
+    locale: "de",
+    client_reference_id: user.id,
+    metadata: meta,
+    subscription_data: { metadata: meta }
+  });
+  return res.json({ url: session.url });
+});
+
 // POST /me/listings/:id/checkout-feature — Stripe Checkout für Premium-Listing
 // (one-off Zahlung, 30 Tage Top-Position).
 app.post("/me/listings/:id/checkout-feature", async (req, res) => {
@@ -6124,6 +6200,22 @@ app.get("/me/applications-sent", async (req, res) => {
 // =========================================================
 // Stripe Event-Handler — wird von Webhook-Route aufgerufen
 // =========================================================
+
+/** Investor-Paket-Abo in den User spiegeln (getrennt vom Investor-Club-Plan). */
+async function syncPaket(sub: Stripe.Subscription) {
+  const userId = (sub.metadata?.userId ?? null) as string | null;
+  if (!userId) return;
+  const beendet = sub.status === "canceled" || sub.status === "incomplete_expired" || sub.status === "unpaid";
+  await prisma.user.updateMany({
+    where: { id: userId },
+    data: {
+      paketStatus: sub.status,
+      paketSubscriptionId: beendet ? null : sub.id,
+      paketValidUntil: paketPeriodenEnde(sub)
+    }
+  });
+  console.log(`Investor-Paket ${sub.id} -> User ${userId}: ${sub.status}`);
+}
 async function handleStripeEvent(event: Stripe.Event) {
   switch (event.type) {
     case "checkout.session.completed": {
@@ -6160,6 +6252,10 @@ async function handleStripeEvent(event: Stripe.Event) {
         ? session.subscription
         : session.subscription.id;
       const sub = await stripe!.subscriptions.retrieve(subscriptionId);
+      if (sub.metadata?.kind === PAKET_KIND) {
+        await syncPaket(sub);
+        return;
+      }
       const item = sub.items.data[0];
       const priceId = item?.price.id ?? "";
       const plan = planFromPriceId(priceId);
@@ -6181,6 +6277,10 @@ async function handleStripeEvent(event: Stripe.Event) {
     case "customer.subscription.updated":
     case "customer.subscription.created": {
       const sub = event.data.object as Stripe.Subscription;
+      if (sub.metadata?.kind === PAKET_KIND) {
+        await syncPaket(sub);
+        return;
+      }
       const userId = (sub.metadata?.userId ?? null) as string | null;
       if (!userId) return;
 
@@ -6212,6 +6312,10 @@ async function handleStripeEvent(event: Stripe.Event) {
 
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
+      if (sub.metadata?.kind === PAKET_KIND) {
+        await syncPaket(sub);
+        return;
+      }
       const userId = (sub.metadata?.userId ?? null) as string | null;
       if (!userId) return;
       await prisma.user.update({

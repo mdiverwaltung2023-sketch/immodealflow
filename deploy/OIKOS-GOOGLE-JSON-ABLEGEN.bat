@@ -1,8 +1,8 @@
 @echo off
 REM Verschiebt die Google-OAuth-JSON (client_secret_*.json) aus Downloads
-REM nach D:\AI-LAB\Referenz-Infrastruktur\Zugangsdaten\google_oauth_oikos_kalender.json
+REM nach C:\Laufwerk-D\AI-LAB\Referenz-Infrastruktur\Zugangsdaten\google_oauth_oikos_kalender.json
 setlocal
-set "ZIEL=D:\AI-LAB\Referenz-Infrastruktur\Zugangsdaten"
+set "ZIEL=C:\Laufwerk-D\AI-LAB\Referenz-Infrastruktur\Zugangsdaten"
 set "QUELLE=%USERPROFILE%\Downloads"
 if not exist "%ZIEL%" mkdir "%ZIEL%"
 set "DATEI="

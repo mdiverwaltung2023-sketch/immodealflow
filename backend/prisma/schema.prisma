@@ -417,6 +417,11 @@ model User {
   stripeCustomerId     String?   @unique
   stripeSubscriptionId String?   @unique
 
+  // --- Investor-Paket Oikos + Domos + Nous (19.12.2026), getrennt vom Investor-Club-Plan ---
+  paketStatus         String?   // Stripe-Status: active, past_due, canceled ...
+  paketSubscriptionId String?   @unique
+  paketValidUntil     DateTime?
+
   // --- Coin-System (Phase H1) ---
   // coinsBalance ist denormalisiert; Quelle der Wahrheit ist sum(CoinTransaction.amount).
   // Die earn/spend-Helpers in lib/coins.ts halten beide synchron in einer DB-Transaktion.

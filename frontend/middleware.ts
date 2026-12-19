@@ -7,6 +7,7 @@ const isPublicRoute = createRouteMatcher([
   "/verkaufen(.*)", // Phase L11 — KI-Verkaufsberater
   "/offmarket-fuer-eigentuemer(.*)", // Phase F — Offmarket-Akquise-Landing (eBay-Verkaeufer-Gespraeche)
   "/zugang(.*)", // Phase M2 — Token-Freigabe-Page fuer Kaufinteressenten (kein Account noetig)
+  "/investor-paket(.*)", // Investor-Paket (19.12.2026) - Ziel des QR-Codes im Eidos-Brief
   "/impressum",
   "/datenschutz",
   "/sign-in(.*)",
