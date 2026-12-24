@@ -348,12 +348,12 @@ export function ListingCard({ listing, compact = false }: Props) {
               {listing.ownerVerified ? (
                 <span
                   className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700"
-                  title="Verifiziert (Pro-Plan)"
+                  title="Mitglied im Investor Club"
                 >
                   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  verif.
+                  Club
                 </span>
               ) : null}
             </span>

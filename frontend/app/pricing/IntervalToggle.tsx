@@ -21,14 +21,14 @@ const FREE_FEATURES = [
   { label: "Inseriere als Verkäufer oder Vermieter — unbegrenzt", bold: true },
   { label: "Durchsuche den öffentlichen Marktplatz" },
   { label: "Lege Watchlist-Objekte an" },
-  { label: "Eigenes Profil mit Verifizierung" }
+  { label: "Eigenes Investoren-Profil" }
 ];
 
 const INVESTOR_FEATURES: { label: string; bold?: boolean }[] = [
   { label: "Off-Market-Inserate gezielt finden", bold: true },
   { label: "KI-Bietlimit pro Objekt — eine nachvollziehbare Obergrenze für dein Gebot", bold: true },
   { label: "Marktvergleich auf Knopfdruck — Yield, Mietmultiplikator, WALT" },
-  { label: "Verifiziert-Badge — Verkäufer sehen, mit wem sie sprechen" },
+  { label: "Investor-Club-Badge — Verkäufer erkennen dich als Mitglied" },
   { label: "Investor-Profil mit Trackrecord — du wirst sichtbar, nicht nur ein Name" },
   { label: "Unbegrenzte Anfragen — kein Tageslimit, kein Stress" }
 ];

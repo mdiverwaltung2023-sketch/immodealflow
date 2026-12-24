@@ -75,7 +75,7 @@ export default async function OffmarketHubPage() {
 
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat
-            label="Verifizierte Investoren"
+            label="Investoren im Pool"
             value={stats.investorCount.toString()}
           />
           <Stat

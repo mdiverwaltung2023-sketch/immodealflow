@@ -82,7 +82,7 @@ export default async function CoInvestDetailPage({ params }: { params: { id: str
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-slate-900">
-                        {m.capitalGiver.name ?? m.capitalGiver.label ?? "Verifizierter Investor"}
+                        {m.capitalGiver.name ?? m.capitalGiver.label ?? "Anonymer Investor"}
                       </span>
                       {m.capitalGiver.trustTier ? (
                         <TrustBadge tier={m.capitalGiver.trustTier} score={m.capitalGiver.trustScore} />

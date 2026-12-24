@@ -7,7 +7,7 @@ export const clubFeatures = [
   "Zugang zu Off-Market-Inseraten",
   "KI-Bietlimit pro Objekt",
   "Volle KI-Analyse: Mietspiegel, Lage, Energiestatus, Off-Market-Vergleiche",
-  "Verifiziert-Badge für Ihr Investorenprofil",
+  "Investor-Club-Badge für Ihr Profil",
   "Verkaufs-Tools: KI-Preisstrategie, Exposé-Generator, Käufer-Bonitäts-Check",
 ];
 

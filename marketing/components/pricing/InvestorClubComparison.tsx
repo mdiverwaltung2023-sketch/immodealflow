@@ -30,7 +30,7 @@ const presentation: Record<string, Presentation> = {
     headline: "Immobilien besser verstehen.",
     icon: ChartColumn,
   },
-  "Verifiziert-Badge im Investorenprofil": { label: "Verifiziert", headline: "Ihr verifiziertes Profil.", icon: BadgeCheck },
+  "Investor-Club-Badge im Investorenprofil": { label: "Club-Badge", headline: "Als Mitglied erkennbar.", icon: BadgeCheck },
   "Verkaufs-Tools: Preisstrategie, Exposé-Generator, Bonitäts-Check, Verhandlungs-Spickzettel": {
     label: "Verkaufs-Tools",
     headline: "Intelligenter verkaufen.",

@@ -64,7 +64,7 @@ export function OffmarketInvestorCard({
         <div>
           <div className="flex items-center gap-2">
             <div className="text-base font-semibold text-zinc-900">
-              {match.displayName ?? "Verifizierter Investor"}
+              {match.displayName ?? "Anonymer Investor"}
             </div>
             {profile.visibility !== "PUBLIC" && (
               <span className="text-[10px] uppercase tracking-wider text-zinc-400">

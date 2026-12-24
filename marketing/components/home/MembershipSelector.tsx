@@ -53,7 +53,7 @@ const benefits = [
   "Zugang zu Off-Market-Inseraten",
   "KI-Bietlimit pro Objekt",
   "Umfassende KI-Immobilienanalyse",
-  "Verifiziertes Investorenprofil",
+  "Investor-Club-Badge am Profil",
   "Intelligente Verkaufs-Tools",
 ];
 

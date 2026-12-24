@@ -22,7 +22,7 @@ async function getStats() {
 export const metadata = {
   title: "Offmarket verkaufen — Infinity Oikos",
   description:
-    "Verkaufen ohne öffentliches Listing. Verifizierte Investoren mit geprüfter Finanzierung. Anonym. Diskret. Provisionsfrei für Eigentümer."
+    "Verkaufen ohne öffentliches Listing. Investoren mit Angaben zu Finanzierung und Erfahrung. Anonym. Diskret. Provisionsfrei für Eigentümer."
 };
 
 export default async function OffmarketAkquisePage() {
@@ -61,8 +61,8 @@ export default async function OffmarketAkquisePage() {
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-600">
           Klassische Portale maximieren Sichtbarkeit. Offmarket macht das
-          Gegenteil: <strong>diskret, anonym, kuratiert</strong>. Verifizierte
-          Investoren bewerben sich bei Ihnen — mit nachgewiesener Finanzierung.
+          Gegenteil: <strong>diskret, anonym, kuratiert</strong>. Investoren
+          bewerben sich bei Ihnen — mit Angaben zu Finanzierung und Erfahrung.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
@@ -81,7 +81,7 @@ export default async function OffmarketAkquisePage() {
         </div>
 
         <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat n={stats.investorCount} label="Verifizierte Investoren" />
+          <Stat n={stats.investorCount} label="Investoren im Pool" />
           <Stat n={stats.preApprovedCount} label="Mit Bankenzusage" />
           <Stat
             n={Math.round(stats.totalTicketSumEUR / 1_000_000)}
@@ -157,12 +157,12 @@ export default async function OffmarketAkquisePage() {
                 <Row
                   k="Inventar"
                   scout="Tausende Immobilien"
-                  off="Verifizierte Investoren-Profile"
+                  off="Ausführliche Investoren-Profile"
                 />
                 <Row
                   k="Trust-Signal"
                   scout="Bilder + Texte"
-                  off="Bonitätsnachweis + Trackrecord verifiziert"
+                  off="Angaben zu Bonität + Trackrecord"
                 />
                 <Row
                   k="Tempo"
@@ -199,7 +199,7 @@ export default async function OffmarketAkquisePage() {
               </p>
               <ul className="mt-6 space-y-2 text-sm">
                 <Check>Schufa / Bankenzusage als Badge</Check>
-                <Check>Trackrecord mit verifizierten Abschlüssen</Check>
+                <Check>Trackrecord mit bisherigen Abschlüssen</Check>
                 <Check>Max. Investitionsvolumen kalkuliert</Check>
                 <Check>Asset- und Regions-Präferenzen sichtbar</Check>
               </ul>
@@ -209,7 +209,7 @@ export default async function OffmarketAkquisePage() {
                 Beispiel-Investor-Profil
               </div>
               <div className="mt-2 text-base font-semibold text-zinc-900">
-                Verifizierter Investor · 12 Jahre Erfahrung
+                Anonymer Investor · 12 Jahre Erfahrung
               </div>
               <div className="mt-4 rounded-xl border border-line bg-stone p-3">
                 <div className="text-[11px] font-semibold uppercase text-ink-soft">

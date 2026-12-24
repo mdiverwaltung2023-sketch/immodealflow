@@ -119,10 +119,11 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
           </div>
           <div>
             <dt className="font-semibold text-zinc-800">
-              Was bedeutet „Verifiziert-Badge"?
+              Was bedeutet das „Investor-Club-Badge"?
             </dt>
             <dd className="mt-1 text-zinc-600">
-              Das Badge kennzeichnet Mitglieder des Investor Club. Bonität, Trackrecord und
+              Das Badge zeigt, dass du zahlendes Mitglied im Investor Club bist. Eine Prüfung von
+              Identität oder Bonität ist damit nicht verbunden. Bonität, Trackrecord und
               Finanzierungsstatus hinterlegst du in deinem Profil, Verkäufer sehen beides
               zusammen bei deiner Anfrage.
             </dd>

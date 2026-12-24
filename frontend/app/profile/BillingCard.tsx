@@ -63,7 +63,7 @@ export function BillingCard({ billing }: { billing: BillingStateT }) {
             </div>
             <div className="mt-1 text-xs text-indigo-800/90">
               Off-Market-Deals zuerst sehen, KI-Bietlimit pro Objekt,
-              Verifiziert-Badge — 19 €/Monat, monatlich kündbar.
+              Investor-Club-Badge — 19 €/Monat, monatlich kündbar.
             </div>
             <Link
               href="/pricing"

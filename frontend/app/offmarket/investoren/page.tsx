@@ -23,7 +23,7 @@ export default async function OffmarketInvestorsPage() {
           Investoren entdecken
         </h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Alle verifizierten Investoren mit aktivem Profil. Wählen Sie das
+          Alle Investoren mit aktivem Profil. Wählen Sie das
           Offmarket-Inserat — und laden Sie gezielt ein.
         </p>
       </div>

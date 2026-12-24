@@ -12,7 +12,7 @@ import { FaqJsonLd } from "@/components/ui/FaqJsonLd";
 export const metadata: Metadata = {
   title: "Investor Club & Tarife",
   description:
-    "Investor Club für 19 € im Monat oder 190 € im Jahr: Off-Market-Zugang, KI-Bietlimit, Verifiziert-Badge. Verkäufer, Vermieter und Mieter nutzen Infinity Oikos kostenlos.",
+    "Investor Club für 19 € im Monat oder 190 € im Jahr: Off-Market-Zugang, KI-Bietlimit, Investor-Club-Badge. Verkäufer, Vermieter und Mieter nutzen Infinity Oikos kostenlos.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -26,7 +26,7 @@ const rows: { feature: string; free: boolean | string; club: boolean | string }[
   { feature: "Zugang zu Off-Market-Inseraten", free: false, club: true },
   { feature: "KI-Bietlimit pro Objekt", free: false, club: true },
   { feature: "Volle KI-Analyse: Mietspiegel, Lage, Energiestatus, Off-Market-Vergleiche", free: false, club: true },
-  { feature: "Verifiziert-Badge im Investorenprofil", free: false, club: true },
+  { feature: "Investor-Club-Badge im Investorenprofil", free: false, club: true },
   { feature: "Verkaufs-Tools: Preisstrategie, Exposé-Generator, Bonitäts-Check, Verhandlungs-Spickzettel", free: false, club: true },
 ];
 

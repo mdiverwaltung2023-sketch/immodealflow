@@ -39,7 +39,7 @@ export const audiences: Audience[] = [
     bullets: [
       "Zugang zu Off-Market-Inseraten",
       "KI-gestützte Bietlimits — datenbasiert, nachvollziehbar",
-      "Verifiziert-Badge: Verkäufer sehen, mit wem sie sprechen",
+      "Investor-Club-Badge: Verkäufer erkennen Sie als Mitglied",
     ],
     cta: { label: "Investor Club entdecken", href: "/pricing" },
     image: "balconies",
@@ -48,7 +48,7 @@ export const audiences: Audience[] = [
     key: "verkaeufer",
     label: "Verkäufer & Vermieter",
     title: "Inserieren ist kostenlos.",
-    text: "Sie erreichen Investoren mit verifiziertem Profil.",
+    text: "Sie erreichen Investoren mit aussagekräftigem Profil.",
     bullets: [
       "Unbegrenzt Inserate, kein Abo, keine Listing-Limits",
       "Anfragen mit Bonität & Trackrecord auf einen Blick",
@@ -118,9 +118,9 @@ export const services: Service[] = [
   },
   {
     key: "profile",
-    tab: "Verifizierte Profile",
+    tab: "Investorenprofile",
     headline: "Vertrauen durch Transparenz.",
-    summary: "Verifizierte Profile für mehr Transparenz auf dem Marktplatz.",
+    summary: "Aussagekräftige Profile für mehr Transparenz auf dem Marktplatz.",
     title: "Keine Phantomanfragen mehr.",
     text: "Verkäufer sehen Bonität, Trackrecord und Finanzierungsstatus jedes Investors — vor der ersten Anfrage.",
     points: ["Investor-Profile mit Bonität & Trackrecord", "Beidseitiges Bewertungssystem nach Notartermin"],
@@ -177,7 +177,7 @@ export const areas: Area[] = [
     key: "gewerbe",
     category: "Asset-Typ",
     title: "Gewerbe",
-    text: "Gewerbeobjekte inserieren oder analysieren — mit verifizierten Gegenübern.",
+    text: "Gewerbeobjekte inserieren oder analysieren — mit transparenten Gegenübern.",
     image: "areaGewerbe",
     href: "/pricing",
   },
@@ -205,7 +205,7 @@ export const steps = [
     title: "Analyse oder Inserat",
     text: "Investoren erhalten KI-Analyse und Off-Market-Zugang. Verkäufer und Vermieter inserieren unbegrenzt.",
   },
-  { title: "Match → Deal", text: "Verifizierte Profile, anonymisierte Adressen, transparente Anfragen." },
+  { title: "Match → Deal", text: "Aussagekräftige Profile, anonymisierte Adressen, transparente Anfragen." },
 ];
 
 /**
@@ -258,7 +258,7 @@ export const homeFaq: FaqItem[] = [
 export const platformIntroArchive = {
   lead: "Infinity Oikos verbindet Investoren, Verkäufer, Vermieter und Mieter auf einer Plattform — mit transparenten Daten statt Bauchgefühl.",
   secondary:
-    "KI-gestützte Analysen helfen bei der Einordnung von Objekten und Bietlimits. Verifizierte Profile und anonymisierte Adressen sorgen für Vertrauen auf beiden Seiten. Und wer verkauft, bekommt eine ehrliche Empfehlung — auch wenn sie „ohne Makler“ lautet.",
+    "KI-gestützte Analysen helfen bei der Einordnung von Objekten und Bietlimits. Aussagekräftige Profile und anonymisierte Adressen sorgen für Vertrauen auf beiden Seiten. Und wer verkauft, bekommt eine ehrliche Empfehlung — auch wenn sie „ohne Makler“ lautet.",
 };
 
 /** Homepage closing banner (HomeClosingCta). Destinations: appLinks.signUp and /kontakt (unchanged). */

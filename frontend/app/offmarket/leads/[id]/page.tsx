@@ -181,7 +181,7 @@ export default async function OffmarketLeadDetailPage({
                     <td className="px-3 py-2">
                       {i.status === "ACCEPTED"
                         ? i.investor.name ?? i.investor.email
-                        : "verifizierter Investor"}
+                        : "anonymer Investor"}
                     </td>
                     <td className="px-3 py-2">
                       <InviteBadge status={i.status} />

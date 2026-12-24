@@ -9,7 +9,7 @@ export const investorClubHero = {
   benefits: [
     { value: "Off-Market", label: "Diskrete Inserate sehen" },
     { value: "KI-Bietlimit", label: "Datenbasiert entscheiden" },
-    { value: "Verifiziert", label: "Ihr Investorenprofil" },
+    { value: "Club-Badge", label: "An Ihrem Profil" },
   ],
 };
 
@@ -18,7 +18,7 @@ export const investorClubHero = {
  * Investor Club hero. Kept for future use.
  */
 export const investorClubHeroArchive = {
-  lead: "Off-Market-Vorsprung, KI-Bietlimit und ein verifiziertes Profil, das Verkäufer überzeugt. Für 19 € im Monat — monatlich kündbar.",
+  lead: "Off-Market-Vorsprung, KI-Bietlimit und das Investor-Club-Badge an Ihrem Profil. Für 19 € im Monat — monatlich kündbar.",
   badges: ["Monatlich kündbar", "Verkäufer & Vermieter inserieren kostenlos", "AGG-konform"],
   image: "windowGrid",
 };

@@ -7640,7 +7640,7 @@ const CoInvestPatchSchema = CoInvestCreateSchema.partial();
 function publicOwner(owner: { id: string; name: string | null } | null, visibility: string) {
   if (!owner) return { label: "Investor", verified: false };
   if (visibility === "PUBLIC") return { id: owner.id, name: owner.name ?? "Investor", verified: false };
-  return { label: "Verifizierter Investor", verified: false };
+  return { label: "Anonymer Investor", verified: false };
 }
 
 // --- Eigene Gesuche (Owner-Bereich) ----------------------------------

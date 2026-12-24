@@ -140,7 +140,7 @@ export function PricingTeaser() {
               Werde Mitglied im Investor Club.
             </h3>
             <p className="mt-2 text-sm text-indigo-100">
-              Off-Market-Vorsprung, KI-Bietlimit, Verifiziert-Badge — 19 €/Monat.
+              Off-Market-Vorsprung, KI-Bietlimit, Investor-Club-Badge — 19 €/Monat.
               Verkäufer und Vermieter inserieren bei uns kostenlos.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">

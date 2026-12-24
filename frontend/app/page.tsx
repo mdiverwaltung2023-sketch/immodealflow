@@ -41,7 +41,7 @@ export default async function Home() {
       bullets: [
         "Zugang zu Off-Market-Inseraten",
         "KI-gestützte Bietlimits — datenbasiert, nachvollziehbar",
-        "Verifiziert-Badge: Verkäufer sehen, mit wem sie sprechen"
+        "Investor-Club-Badge: Verkäufer erkennen dich als Mitglied"
       ],
       ctaLabel: "Investor Club",
       ctaHref: "/pricing",
@@ -50,7 +50,7 @@ export default async function Home() {
     {
       eyebrow: "Verkäufer & Vermieter",
       title: "Inserieren ist kostenlos.",
-      desc: "Du erreichst Investoren mit verifiziertem Profil.",
+      desc: "Du erreichst Investoren mit aussagekräftigem Profil.",
       bullets: [
         "Unbegrenzt Inserate, kein Abo, keine Listing-Limits",
         "Anfragen mit Bonität & Trackrecord auf einen Blick",
@@ -164,7 +164,7 @@ export default async function Home() {
             {
               num: 3,
               title: "Match → Deal",
-              desc: "Verifizierte Profile, anonymisierte Adressen, transparente Anfragen."
+              desc: "Aussagekräftige Profile, anonymisierte Adressen, transparente Anfragen."
             }
           ]}
         />
