@@ -62,7 +62,7 @@ function Karte({ o }: { o: Objekt }) {
     o.condition ? ZUSTAND[o.condition] : null, o.energyClass ? `Energie ${o.energyClass.replace("_PLUS", "+")}` : null].filter(Boolean);
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-      style={{ borderTop: `3px solid ${versteigerung ? "#e11d48" : "#4f46e5"}` }}>
+      style={{ borderTop: `3px solid ${versteigerung ? "#a1260d" : "#171717"}` }}>
       {o.radarQuelleId ? <HausFoto listingId={o.radarQuelleId} adresse={o.location} hoehe="h-32" /> : null}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
@@ -137,7 +137,7 @@ export default function BeobachteteObjekte() {
             ))}
           </div>
           <Link href="/deal-radar" className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50">Deal-Radar</Link>
-          <button type="button" onClick={() => setNeu((x) => !x)} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-700">
+          <button type="button" onClick={() => setNeu((x) => !x)} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-indigo-700">
             {neu ? "Schließen" : "＋ Objekt anlegen"}
           </button>
         </div>

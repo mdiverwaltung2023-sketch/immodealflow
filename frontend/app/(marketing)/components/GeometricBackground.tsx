@@ -10,7 +10,7 @@ export function GeometricBackground() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       {/* Verlauf */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white via-indigo-50/40 to-violet-100/60" />
+      <div className="absolute inset-0 bg-canvas" />
 
       {/* Konzentrische Kreise oben rechts */}
       <svg
@@ -20,13 +20,13 @@ export function GeometricBackground() {
       >
         <defs>
           <radialGradient id="g1" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+            <stop offset="0%" stopColor="#858580" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#858580" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <circle cx="300" cy="300" r="280" stroke="#6366f1" strokeWidth="0.5" opacity="0.3" />
-        <circle cx="300" cy="300" r="220" stroke="#6366f1" strokeWidth="0.5" opacity="0.25" />
-        <circle cx="300" cy="300" r="160" stroke="#6366f1" strokeWidth="0.5" opacity="0.2" />
+        <circle cx="300" cy="300" r="280" stroke="#858580" strokeWidth="0.5" opacity="0.3" />
+        <circle cx="300" cy="300" r="220" stroke="#858580" strokeWidth="0.5" opacity="0.25" />
+        <circle cx="300" cy="300" r="160" stroke="#858580" strokeWidth="0.5" opacity="0.2" />
         <circle cx="300" cy="300" r="100" fill="url(#g1)" />
       </svg>
 
@@ -38,8 +38,8 @@ export function GeometricBackground() {
       >
         <defs>
           <radialGradient id="g2" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#c9c9c4" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#c9c9c4" stopOpacity="0" />
           </radialGradient>
         </defs>
         <circle cx="250" cy="250" r="250" fill="url(#g2)" />
@@ -50,7 +50,7 @@ export function GeometricBackground() {
         className="absolute right-10 top-1/3 h-32 w-32 opacity-20"
         viewBox="0 0 100 100"
         fill="none"
-        stroke="#4f46e5"
+        stroke="#171717"
         strokeWidth="0.6"
       >
         <line x1="0" y1="100" x2="100" y2="0" />

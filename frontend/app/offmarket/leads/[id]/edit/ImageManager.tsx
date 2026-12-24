@@ -241,7 +241,7 @@ export function ImageManager({ leadId }: { leadId: string }) {
                       type="button"
                       disabled={stylizingId === img.id}
                       onClick={() => stylize(img.id)}
-                      className="w-full rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 px-2 py-1.5 text-[11px] font-semibold text-white shadow-sm disabled:opacity-50"
+                      className="w-full rounded-lg bg-ink px-2 py-1.5 text-[11px] font-semibold text-white shadow-sm disabled:opacity-50"
                     >
                       {stylizingId === img.id
                         ? "KI generiert (15-30s)..."

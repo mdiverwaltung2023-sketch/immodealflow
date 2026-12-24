@@ -3,16 +3,16 @@ import type { UserPlanT } from "@/lib/api";
 
 const TONES: Record<UserPlanT, { cls: string; label: string }> = {
   FREE: {
-    cls: "bg-zinc-100 text-zinc-600 border-zinc-200",
+    cls: "bg-transparent text-ink-soft border-line-strong",
     label: "Beobachter"
   },
   INVESTOR_PRO: {
-    cls: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    cls: "bg-ink text-white border-white/25",
     label: "Investor Club"
   },
   // Legacy: Bestandskunden behalten ihren Plan, im UI nicht mehr aktiv angeboten.
   SELLER_PRO: {
-    cls: "bg-amber-50 text-amber-800 border-amber-200",
+    cls: "bg-ink text-white border-white/25",
     label: "Verkäufer Pro"
   }
 };

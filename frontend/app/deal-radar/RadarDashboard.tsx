@@ -37,14 +37,14 @@ const SCHRITTE = [
 function Radar() {
   return (
     <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden>
-      <circle cx="36" cy="36" r="34" fill="#eef2ff" />
-      {[12, 22, 32].map((r) => <circle key={r} cx="36" cy="36" r={r} fill="none" stroke="#c7d2fe" />)}
+      <circle cx="36" cy="36" r="34" fill="#efefed" />
+      {[12, 22, 32].map((r) => <circle key={r} cx="36" cy="36" r={r} fill="none" stroke="#c9c9c4" />)}
       <g style={{ transformOrigin: "36px 36px", animation: "spin 2.4s linear infinite" }}>
-        <path d="M36 36 L36 2 A34 34 0 0 1 66 22 Z" fill="#6366f1" opacity="0.35" />
-        <line x1="36" y1="36" x2="36" y2="2" stroke="#4f46e5" strokeWidth="2" />
+        <path d="M36 36 L36 2 A34 34 0 0 1 66 22 Z" fill="#3f3f3c" opacity="0.35" />
+        <line x1="36" y1="36" x2="36" y2="2" stroke="#171717" strokeWidth="2" />
       </g>
-      <circle cx="50" cy="24" r="3" fill="#059669" />
-      <circle cx="22" cy="44" r="2.5" fill="#d97706" />
+      <circle cx="50" cy="24" r="3" fill="#3a6a45" />
+      <circle cx="22" cy="44" r="2.5" fill="#8a6822" />
     </svg>
   );
 }
@@ -110,7 +110,7 @@ function KandidatKarte({ k, rang, onBekanntmachung, dealId, onBeobachten }: {
             {!zvg && k.eingang ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600">gefunden {vorTagen(k.eingang)}</span> : null}
             {k.kontakt === "gesendet" ? <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">angeschrieben</span> : null}
             {ki && ki.strategie !== "KEINE" ? (
-              <span className="rounded px-1.5 py-0.5 font-medium" style={{ background: ki.strategie === "HOLD" ? "#eef2ff" : "#fffbeb", color: ki.strategie === "HOLD" ? FARBE.hold : "#b45309" }}>
+              <span className="rounded px-1.5 py-0.5 font-medium" style={{ background: ki.strategie === "HOLD" ? "#efefed" : "#faf6ec", color: ki.strategie === "HOLD" ? FARBE.hold : "#6f531b" }}>
                 KI: {STRATEGIE_TEXT[ki.strategie]}
               </span>
             ) : null}
@@ -339,16 +339,16 @@ export default function RadarDashboard() {
             const an = schaltPortal ? f.portale.includes(schaltPortal) : f.portale.some((p) => portalIds.includes(p));
             return (
               <span key={f.id} className="inline-flex overflow-hidden rounded-full border text-xs"
-                style={an ? { borderColor: q?.farbe ?? "#18181b", background: q?.hell ?? "#f4f4f5" } : { borderColor: "#e4e4e7", background: "#fff" }}>
+                style={an ? { borderColor: q?.farbe ?? "#171717", background: q?.hell ?? "#efefed" } : { borderColor: "#dededa", background: "#fff" }}>
                 <button type="button" disabled={filterSpeichert}
                   onClick={() => (schaltPortal ? filterUmschalten(f, schaltPortal) : setFilterOffen({ f, neu: false }))}
                   title={`${filterText(f)}${schaltPortal ? ` – klicken zum ${an ? "Abschalten" : "Einschalten"} bei ${q!.name}` : " – klicken zum Bearbeiten"}`}
                   className={`flex items-center gap-1.5 py-1.5 pl-3 pr-2 font-medium ${an ? "text-zinc-900" : "text-zinc-400"}`}>
-                  {schaltPortal ? <span className="h-2 w-2 rounded-full" style={{ background: an ? q!.farbe : "#d4d4d8" }} /> : null}
+                  {schaltPortal ? <span className="h-2 w-2 rounded-full" style={{ background: an ? q!.farbe : "#c9c9c4" }} /> : null}
                   {f.name}
                   {!schaltPortal ? (
                     <span className="flex gap-0.5">
-                      {sichtbareQuellen.map((x) => <span key={x.id} title={x.name} className="h-1.5 w-1.5 rounded-full" style={{ background: f.portale.includes(x.id) ? x.farbe : "#e4e4e7" }} />)}
+                      {sichtbareQuellen.map((x) => <span key={x.id} title={x.name} className="h-1.5 w-1.5 rounded-full" style={{ background: f.portale.includes(x.id) ? x.farbe : "#dededa" }} />)}
                     </span>
                   ) : null}
                 </button>
@@ -389,8 +389,8 @@ export default function RadarDashboard() {
               return (
                 <button key={q.id} type="button" onClick={() => setReiter(q.id)}
                   className="rounded-xl border px-3 py-2 text-left text-sm transition hover:shadow-sm"
-                  style={an ? { borderColor: q.farbe, background: q.hell } : { borderColor: "#e4e4e7", background: "#fff" }}>
-                  <div className="flex items-center gap-1.5 font-semibold" style={{ color: an ? q.text : "#3f3f46" }}>
+                  style={an ? { borderColor: q.farbe, background: q.hell } : { borderColor: "#dededa", background: "#fff" }}>
+                  <div className="flex items-center gap-1.5 font-semibold" style={{ color: an ? q.text : "#3f3f3c" }}>
                     <span className="h-2 w-2 rounded-full" style={{ background: q.farbe }} />{q.name}
                   </div>
                   <div className="text-[11px] text-zinc-500">{anzahlIn(q.id)} Kandidaten · {katalogIn(q.id).toLocaleString("de-DE")} im Katalog</div>
@@ -465,7 +465,7 @@ export default function RadarDashboard() {
       ) : null}
 
       {laeuft ? (
-        <div className="flex items-center gap-5 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-white p-5">
+        <div className="flex items-center gap-5 rounded-2xl border border-indigo-100 bg-white p-5">
           <Radar />
           <div className="space-y-1">
             <div className="text-sm font-semibold text-zinc-900">Das Radar sucht – das dauert ein bis zwei Minuten.</div>

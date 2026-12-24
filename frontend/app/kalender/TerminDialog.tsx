@@ -107,7 +107,7 @@ export default function TerminDialog({
                 <button
                   key={id} type="button" onClick={() => setArt(id)}
                   className="flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium transition"
-                  style={aktiv ? { background: m.farbe, borderColor: m.farbe, color: "#fff", boxShadow: `0 6px 16px -6px ${m.farbe}` } : { background: "#fff", borderColor: "#e4e4e7", color: m.text }}
+                  style={aktiv ? { background: m.farbe, borderColor: m.farbe, color: "#fff", boxShadow: `0 6px 16px -6px ${m.farbe}` } : { background: "#fff", borderColor: "#dededa", color: m.text }}
                 >
                   <ArtSymbol art={id} gross={15} />{m.kurz}
                 </button>
@@ -190,7 +190,7 @@ export default function TerminDialog({
             ) : null}
             <div className="ml-auto flex gap-2">
               <button type="button" onClick={onZu} className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100">Abbrechen</button>
-              <button type="button" onClick={speichern} disabled={speichert} className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700 disabled:opacity-60">
+              <button type="button" onClick={speichern} disabled={speichert} className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-700 disabled:opacity-60">
                 {speichert ? "Speichert …" : "Speichern"}
               </button>
             </div>

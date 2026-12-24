@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
+import { BrandLogo } from "@/components/BrandLogo";
 import { apiGet } from "@/lib/api-server";
 import { PaketStart, PaketVerwalten } from "./PaketStart";
 
@@ -54,7 +55,10 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
   const zurueck = encodeURIComponent(t ? `/investor-paket?t=${t}` : "/investor-paket");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 lg:py-14">
+      {!userId ? (
+        <a href="https://www.infinityoikos.com" className="inline-block"><BrandLogo /></a>
+      ) : null}
       {erfolg ? (
         <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
           <div className="font-semibold">Danke – Ihr Investor-Paket ist gebucht.</div>
@@ -70,28 +74,35 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
         </div>
       ) : null}
 
-      <div className="space-y-3 text-center">
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Investor-Paket</div>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Finden, vermieten, buchen – ein Paket.</h1>
-        <p className="mx-auto max-w-xl text-zinc-600">
-          Drei Programme für Ihre Immobiliengesellschaft zum Festpreis von{" "}
-          <span className="font-semibold text-zinc-900">{preis} im Monat</span>. Keine Zusatzkosten, monatlich kündbar.
+      <header>
+        <p className="eyebrow flex items-center gap-3">
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+          Investor-Paket
         </p>
-      </div>
+        <h1 className="mt-5 text-[clamp(2.5rem,1.4rem+4.6vw,5rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">
+          Finden, vermieten, buchen.
+          <br />
+          Ein Paket.
+        </h1>
+        <p className="mt-6 max-w-xl text-lg text-ink-soft">
+          Drei Programme für Ihre Immobiliengesellschaft zum Festpreis von{" "}
+          <span className="font-semibold text-ink">{preis} im Monat</span>. Keine Zusatzkosten, monatlich kündbar.
+        </p>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <ol className="grid gap-px border border-line bg-line md:grid-cols-3">
         {PUNKTE.map((p, i) => (
-          <div key={p.app} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-            <div className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              {i + 1} · {p.titel}
-            </div>
-            <div className="mt-1 text-lg font-semibold text-zinc-900">{p.app}</div>
-            <p className="mt-2 text-sm text-zinc-600">{p.text}</p>
-          </div>
+          <li key={p.app} className="bg-white p-6 sm:p-7">
+            <p className="eyebrow tabular-nums">
+              {String(i + 1).padStart(2, "0")} / {p.titel}
+            </p>
+            <h2 className="mt-8 text-2xl text-ink">{p.app}</h2>
+            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">{p.text}</p>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-6">
+      <div className="bg-stone p-6 sm:p-8">
         {status?.aktiv ? (
           <div className="space-y-4 text-sm text-zinc-800">
             <div className="text-base font-semibold text-emerald-700">Ihr Investor-Paket ist aktiv.</div>
@@ -122,7 +133,7 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
           <div className="space-y-3">
             <Link
               href={`/sign-up?redirect_url=${zurueck}`}
-              className="block w-full rounded-xl bg-indigo-600 px-5 py-3 text-center text-base font-semibold text-white shadow-sm hover:bg-indigo-700"
+              className="block w-full bg-ink px-5 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-[#2b2b2b]"
             >
               Zugang anlegen und Paket buchen
             </Link>

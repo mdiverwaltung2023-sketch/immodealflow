@@ -194,17 +194,17 @@ export const QUELLEN: {
   woher: string; funktionen: string[];
 }[] = [
   {
-    id: "ZVG", name: "Zwangsversteigerungen", kurz: "Versteigerung", farbe: "#4f46e5", hell: "#eef2ff", text: "#3730a3",
+    id: "ZVG", name: "Zwangsversteigerungen", kurz: "Versteigerung", farbe: "#171717", hell: "#efefed", text: "#171717",
     woher: "Amtliche Termine aller Amtsgerichte (zvg-portal.de), täglich automatisch abgerufen – bundesweit.",
     funktionen: ["Verkehrswert und Wertgrenzen 5/10 · 7/10", "Bekanntmachung und Gutachten lesen", "Gebot, Sicherheitsleistung, 4 % Zinsen bis zum Verteilungstermin", "Straßenansicht"]
   },
   {
-    id: "KLEINANZEIGEN", name: "Kleinanzeigen privat", kurz: "Kleinanzeigen", farbe: "#16a34a", hell: "#f0fdf4", text: "#166534",
+    id: "KLEINANZEIGEN", name: "Kleinanzeigen privat", kurz: "Kleinanzeigen", farbe: "#3a6a45", hell: "#f1f5f0", text: "#2e5638",
     woher: "Private Anzeigen von Kleinanzeigen, gebündelt über immoMetrica. Oikos holt alle 30 Minuten nur neue Angebote aus Ihren immoMetrica-Suchen „Oikos …“.",
     funktionen: ["Privatverkauf: kein Makler, Preis verhandelbar (gerechnet mit 93 %)", "Wohnfläche, Zimmer, Baujahr direkt aus den Anzeigedaten", "Marktpreis je m² der Umgebung als Vergleich", "Frische zählt: neue Anzeigen weiter oben"]
   },
   {
-    id: "IMMOSCOUT24", name: "ImmoScout24 · Immowelt", kurz: "Portale", farbe: "#ea580c", hell: "#fff7ed", text: "#9a3412",
+    id: "IMMOSCOUT24", name: "ImmoScout24 · Immowelt", kurz: "Portale", farbe: "#b0632f", hell: "#faf2ec", text: "#7d431d",
     woher: "Angebote von ImmoScout24, Immowelt und weiteren Portalen (auch gewerbliche Kleinanzeigen), gebündelt über immoMetrica – alle 30 Minuten nur neue Angebote.",
     funktionen: ["Meist über Makler: 3,57 % Käuferprovision eingerechnet", "Kaufpreis gerechnet mit 95 % des Angebots", "Anzeige direkt im Portal öffnen", "Doppelte Inserate über mehrere Portale werden zusammengeführt"]
   }

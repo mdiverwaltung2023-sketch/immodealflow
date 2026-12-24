@@ -112,7 +112,7 @@ export default async function MarketplaceDetailPage({ params }: { params: { id: 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {l.featured ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-gradient-to-br from-indigo-600 to-violet-700 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-md bg-night px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" />
                 </svg>

@@ -32,7 +32,7 @@ const QUICK_PRESETS: { label: string; tone: "indigo" | "amber" | "emerald" | "ro
     params: { fullyRented: "true", indexedRent: "true" }
   },
   {
-    label: "Anchor-Tenant Gewerbe",
+    label: "Gewerbe mit Ankermieter",
     tone: "amber",
     params: { type: "COMMERCIAL", withAnchor: "true" }
   },
@@ -78,33 +78,27 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-900 p-6 shadow-lg lg:p-8">
-      {/* Decoration */}
-      <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-amber-400/10 blur-2xl" />
-
-      <div className="relative">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="auf-dunkel bg-night p-6 sm:p-8 lg:p-10">
+      <div>
+        <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[1.4fr_1fr] lg:items-end">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">
-              Marketplace
-            </div>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white lg:text-3xl">
-              Immobilien finden, die zu deinem Profil passen.
+            <p className="eyebrow !text-night-soft">Marktplatz</p>
+            <h1 className="mt-4 text-[clamp(2rem,1.4rem+2.6vw,3.5rem)] font-medium leading-none tracking-[-0.045em] text-white">
+              Finden, was zu dir passt.
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-indigo-100">
-              {totalCount.toLocaleString("de-DE")} aktive Inserate. Verkäufer sehen dein
-              Investor-Profil — Bonität, Trackrecord, Finanzierungsstatus — bevor sie zusagen.
-            </p>
           </div>
+          <p className="text-[0.9375rem] text-night-soft">
+            {totalCount === 1 ? "1 aktives Inserat" : `${totalCount.toLocaleString("de-DE")} aktive Inserate`}. Verkäufer sehen Bonität, Trackrecord und
+            Finanzierungsstatus aus deinem Profil, bevor sie zusagen.
+          </p>
         </div>
 
         {/* Such-Bar */}
         <form
           onSubmit={search}
-          className="mt-6 grid gap-2 rounded-2xl bg-white/95 p-3 shadow-xl backdrop-blur md:grid-cols-[1fr,1fr,1fr,auto]"
+          className="mt-8 grid gap-px bg-line md:grid-cols-[1fr,1fr,1fr,auto]"
         >
-          <div className="flex items-center gap-2 rounded-lg px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-indigo-500">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
               <circle cx="12" cy="10" r="3" />
@@ -117,7 +111,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
             />
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-indigo-500">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <path d="M3 9l9-6 9 6" />
               <path d="M5 9v11h14V9" />
@@ -134,7 +128,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-indigo-500">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <line x1="12" y1="1" x2="12" y2="23" />
               <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
@@ -150,7 +144,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
 
           <button
             type="submit"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 text-sm font-semibold text-white shadow transition hover:bg-indigo-700 md:h-auto"
+            className="inline-flex h-14 items-center justify-center gap-2 bg-stone px-8 text-sm font-semibold text-ink transition-colors hover:bg-[#dededa]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="7" />
@@ -161,23 +155,16 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
         </form>
 
         {/* USP-Quick-Presets — investor-spezifische Suchen */}
-        <div className="mt-4">
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-indigo-200">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-              <polyline points="17 6 23 6 23 12" />
-            </svg>
-            USP-Suchen — kein Privatkäufer-Krempel
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-6">
+          <p className="eyebrow !text-night-soft">Schnellsuche</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             {QUICK_PRESETS.map((p) => (
               <button
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p.params)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 hover:border-white/50"
+                className="border border-white/20 px-3.5 py-2 text-[0.8125rem] font-medium text-white/85 transition-colors hover:border-white hover:text-white"
               >
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white/70" />
                 {p.label}
               </button>
             ))}

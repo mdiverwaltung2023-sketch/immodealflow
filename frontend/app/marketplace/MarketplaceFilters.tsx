@@ -318,7 +318,7 @@ function TypeChip({ active, onClick, label }: { active: boolean; onClick: () => 
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+      className={`min-h-9 rounded-sm border px-1 py-1.5 text-xs font-medium leading-tight tracking-tight transition ${
         active
           ? "border-indigo-500 bg-indigo-50 text-indigo-700"
           : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300"

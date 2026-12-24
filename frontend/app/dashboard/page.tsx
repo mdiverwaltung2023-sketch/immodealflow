@@ -8,6 +8,7 @@ import {
   SaleProcessListItemSchema,
   InquiryReceivedSchema
 } from "@/lib/api";
+import { Pfeil } from "@/components/Kacheln";
 import { apiGet, requireOnboardedUser } from "@/lib/api-server";
 import { ClaimLegacyBanner } from "./ClaimLegacyBanner";
 import { DashboardSwitcher } from "./DashboardSwitcher";
@@ -44,40 +45,29 @@ export default async function DashboardPage() {
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <ClaimLegacyBanner count={me.legacyCount ?? 0} />
 
-      {/* Hero-Header: Begrüßung */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
         <div>
-          <div className="text-2xl font-semibold text-zinc-900">
+          <p className="eyebrow flex items-center gap-3">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+            {new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" }).format(new Date())}
+          </p>
+          <h1 className="mt-4 text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">
             Willkommen zurück{me.name ? `, ${me.name.split(" ")[0]}` : ""}.
-          </div>
-          <div className="mt-1 text-sm text-zinc-500">
-            {me.role === "SELLER"
-              ? "Deine Verkäufer-Sicht — Inserate, Anfragen, Verkaufs-Pipeline."
-              : me.role === "INVESTOR"
-                ? "Deine Investor-Sicht — Watchlist, Marketplace, ZVG."
-                : me.role === "LANDLORD"
-                  ? "Deine Vermieter-Sicht — Mietobjekte, Bewerbungen, KI-Bewertung."
-                  : "Mehrere Rollen — über den TopBar-Toggle wechselst du zwischen Investor-, Verkäufer- und Vermieter-Sicht."}
-          </div>
+          </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/marketplace"
-            className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-          >
-            Marketplace
+        <div className="flex flex-wrap gap-3">
+          <Link href="/marketplace" className="inline-flex h-11 items-center border border-line-strong px-5 text-sm font-semibold text-ink transition-colors hover:border-ink">
+            Marktplatz
           </Link>
-          <Link
-            href="/listings/new"
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
+          <Link href="/listings/new" className="group inline-flex h-11 items-center gap-2.5 bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2b2b2b]">
             Inserat anlegen
+            <Pfeil className="h-4 w-4 transition-transform duration-300 ease-premium group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </div>
-      </div>
+      </header>
 
       <DashboardSwitcher
         role={me.role}

@@ -74,7 +74,7 @@ export default async function OffmarketLeadDetailPage({
       </div>
 
       {/* Lead-Card */}
-      <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/40 to-white p-6">
+      <div className="rounded-2xl border border-amber-200 bg-white p-6">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-amber-700">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
           Offmarket · {OFFMARKET_LEAD_STATUS_LABELS[lead.status]}

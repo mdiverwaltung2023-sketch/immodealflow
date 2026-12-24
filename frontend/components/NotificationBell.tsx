@@ -42,14 +42,14 @@ export function NotificationBell() {
     <Link
       href="/benachrichtigungen"
       title={hasUnread ? `${unread} ungelesene Benachrichtigung(en)` : "Benachrichtigungen"}
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+      className="relative inline-flex h-9 w-9 items-center justify-center text-ink transition-colors hover:bg-stone"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={2}
+        strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
         className="h-5 w-5"
@@ -59,7 +59,7 @@ export function NotificationBell() {
         <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
       {hasUnread ? (
-        <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white shadow">
+        <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white">
           {unread > 99 ? "99+" : unread}
         </span>
       ) : null}

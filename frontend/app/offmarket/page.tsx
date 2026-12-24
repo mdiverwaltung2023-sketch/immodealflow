@@ -13,9 +13,9 @@ export default async function OffmarketHubPage() {
   const sellerCard = (
     <Link
       href="/offmarket/leads/neu"
-      className="group rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-6 transition hover:shadow-md"
+      className="group rounded-2xl border border-line bg-white p-6 transition hover:shadow-md"
     >
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
         Verkaufen — diskret
       </div>
       <h3 className="mt-2 text-xl font-semibold text-zinc-900">
@@ -25,7 +25,7 @@ export default async function OffmarketHubPage() {
         Ihr Objekt wird NIE öffentlich gelistet. Sie sehen passende Investoren-Profile
         zuerst — und entscheiden selbst, wem Sie sich offenbaren.
       </p>
-      <div className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-amber-700 group-hover:gap-2 transition-all">
+      <div className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-soft group-hover:gap-2 transition-all">
         In 3 Minuten startklar →
       </div>
     </Link>
@@ -34,7 +34,7 @@ export default async function OffmarketHubPage() {
   const investorCard = (
     <Link
       href="/offmarket/einladungen"
-      className="group rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-6 transition hover:shadow-md"
+      className="group rounded-2xl border border-indigo-200 bg-white p-6 transition hover:shadow-md"
     >
       <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
         Investieren — vorab
@@ -56,14 +56,14 @@ export default async function OffmarketHubPage() {
     <div className="space-y-8">
       {/* Hero */}
       <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_6px_1px_rgba(245,158,11,0.6)]" />
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-stone0" />
           Offmarket bei Infinity Oikos
         </div>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 lg:text-4xl">
           Verkaufen ohne öffentliches Listing.
           <br />
-          <span className="text-amber-700">
+          <span className="text-ink-mute">
             Investoren-Profile zuerst sehen — Sie entscheiden.
           </span>
         </h1>
@@ -133,7 +133,7 @@ export default async function OffmarketHubPage() {
       </div>
 
       {/* Hinweis fuer Brand-Wert "Offmarket" */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
+      <div className="rounded-xl border border-line bg-stone p-4 text-sm text-ink">
         <strong>Wichtig:</strong> Offmarket-Inserate erscheinen <em>nicht</em> im
         öffentlichen <Link href="/marketplace" className="underline">Marketplace</Link>{" "}
         — und werden auch nicht über Suchmaschinen gefunden. Das normale Portal
@@ -158,7 +158,7 @@ function Step({ n, title, text }: { n: number; title: string; text: string }) {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-sm font-semibold text-amber-800">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-stone text-sm font-semibold text-ink-soft">
           {n}
         </div>
         <h3 className="text-sm font-semibold text-zinc-900">{title}</h3>

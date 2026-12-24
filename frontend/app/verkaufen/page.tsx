@@ -145,7 +145,7 @@ export default function SalesAdvisorLandingPage() {
 
       {/* WARUM NEUTRAL */}
       <section className="mx-auto max-w-4xl px-4 py-20">
-        <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 p-8 text-white shadow-xl sm:p-10">
+        <div className="rounded-3xl bg-night p-8 text-white shadow-xl sm:p-10">
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200">
             Unsere Versprechen
           </div>

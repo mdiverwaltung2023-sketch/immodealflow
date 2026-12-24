@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Abschnitt, Aktionen, HauptKennzahl, Kennzahl, Leer, MehrLink } from "@/components/Kacheln";
 import { ListingCard } from "@/components/ListingCard";
 import type {
   DealStatus,
@@ -50,106 +51,50 @@ export function InvestorView({
   const tiles = marketplace.slice(0, 6);
 
   return (
-    <div className="space-y-8">
-      {/* Quick-Actions Investor */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <QuickAction href="/marketplace" title="Marketplace" subtitle="Inserate durchsuchen" accent="emerald"
-          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>} />
-        <QuickAction href="/inquiries" title="Anfragen" subtitle="Meine Anfragen" accent="amber"
-          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5 4h14l3 8v8H2v-8z" /></svg>} />
-        <QuickAction href="/auctions/import" title="ZVG-Import" subtitle="Versteigerung importieren" accent="rose"
-          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M14 14l6 6" /><path d="M5 13l6-6" /><path d="M9 3l8 8" /><path d="M3 21h8" /></svg>} />
-        <QuickAction href="/new" title="Objekt beobachten" subtitle="Manuell oder per Bookmarklet" accent="indigo"
-          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M3 3v18h18" /><path d="M7 14l4-4 4 4 5-7" /></svg>} />
-      </div>
-
-      {/* KPIs */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <HeroKpi label="Pipeline-Wert" value={pipelineValue > 0 ? eur(pipelineValue) : "—"} hint={`${properties.length} Properties verfolgt`} />
-        <Kpi label="Aktive Listings" value={activeListings.toString()} hint={`${listingStatusCounts.DRAFT} Entwurf · ${inNegotiation} verhandeln`} />
-        <Kpi label="Verkauft / SOLD" value={listingStatusCounts.SOLD.toString()} hint={`${myListings.length} Listings gesamt`} />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Mini label="In Verhandlung" value={dealStatusCounts.NEGOTIATING.toString()} />
-        <Mini label="LOI" value={dealStatusCounts.LOI.toString()} />
-        <Mini label="Notar" value={dealStatusCounts.NOTAR.toString()} />
-        <Mini label="Gekauft" value={dealStatusCounts.CLOSED.toString()} />
-      </div>
-
+    <div className="space-y-12">
       <div className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <div className="text-lg font-semibold text-zinc-900">Aktuelle Inserate</div>
-            <div className="text-xs text-zinc-500">{marketplace.length} Listings im Marketplace</div>
+        <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+          <HauptKennzahl
+            label="Pipeline-Wert"
+            wert={pipelineValue > 0 ? eur(pipelineValue) : "0 €"}
+            hinweis={properties.length === 1 ? "1 Objekt in Beobachtung" : `${properties.length} Objekte in Beobachtung`}
+            stufen={[
+              { label: "Beobachtet", anzahl: dealStatusCounts.WATCHING },
+              { label: "Angefragt", anzahl: dealStatusCounts.INQUIRED },
+              { label: "Verhandlung", anzahl: dealStatusCounts.NEGOTIATING },
+              { label: "LOI", anzahl: dealStatusCounts.LOI },
+              { label: "Notar", anzahl: dealStatusCounts.NOTAR },
+              { label: "Gekauft", anzahl: dealStatusCounts.CLOSED }
+            ]}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Kennzahl dunkel href="/marketplace" label="Marktplatz" wert={marketplace.length.toString()} hinweis={marketplace.length === 1 ? "Inserat online" : "Inserate online"} />
+            <Kennzahl href="/listings" label="Eigene Inserate" wert={activeListings.toString()} hinweis={`aktiv · ${listingStatusCounts.DRAFT} Entwurf · ${inNegotiation} in Verhandlung · ${listingStatusCounts.SOLD} verkauft`} />
           </div>
-          <Link href="/marketplace" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-            Alle ansehen →
-          </Link>
         </div>
+        <Aktionen
+          punkte={[
+            { href: "/deal-radar", titel: "Deal-Radar", text: "Angebote bewerten lassen" },
+            { href: "/auctions", titel: "Versteigerungen", text: "Termine, täglich abgeglichen" },
+            { href: "/new", titel: "Objekt beobachten", text: "Selbst anlegen oder per Bookmarklet" },
+            { href: "/inquiries", titel: "Meine Anfragen", text: "Antworten der Verkäufer" }
+          ]}
+        />
+      </div>
+
+      <section className="space-y-6">
+        <Abschnitt nr="01" name="Marktplatz" titel="Aktuelle Inserate" rechts={tiles.length ? <MehrLink href="/marketplace">Alle ansehen</MehrLink> : null} />
         {tiles.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
-            <div className="text-sm text-zinc-600">
-              Noch keine aktiven Inserate. Sei der Erste —{" "}
-              <Link href="/listings/new" className="font-medium text-indigo-600 hover:text-indigo-700">Listing anlegen</Link>.
-            </div>
-          </div>
+          <Leer>
+            Noch keine aktiven Inserate.{" "}
+            <Link href="/listings/new" className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">Das erste anlegen</Link>
+          </Leer>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {tiles.map((l) => <ListingCard key={l.id} listing={l} compact />)}
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-function QuickAction({ href, title, subtitle, icon, accent }: {
-  href: string; title: string; subtitle: string;
-  icon: React.ReactNode; accent: "indigo" | "emerald" | "amber" | "rose";
-}) {
-  const accents = {
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    amber: "bg-amber-50 text-amber-600 ring-amber-100",
-    rose: "bg-rose-50 text-rose-600 ring-rose-100"
-  } as const;
-  return (
-    <Link href={href} className="group flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:shadow-md hover:border-zinc-300">
-      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${accents[accent]}`}>{icon}</div>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-zinc-900 group-hover:text-indigo-700">{title}</div>
-        <div className="text-xs text-zinc-500 mt-0.5">{subtitle}</div>
-      </div>
-    </Link>
-  );
-}
-
-function HeroKpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-sm lg:col-span-1">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">{label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-zinc-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-zinc-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4">
-      <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className="mt-1 text-xl font-semibold text-zinc-900">{value}</div>
+      </section>
     </div>
   );
 }

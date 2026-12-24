@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import {
-  SALE_STAGE_LABELS,
-  SALE_STAGE_ORDER,
+  LISTING_STATUS_LABELS,
   type ListingT,
   type SaleProcessListItemT,
   type InquiryReceivedT,
   type SaleStageT
 } from "@/lib/api";
+import { Aktionen, HauptKennzahl, Kennzahl } from "@/components/Kacheln";
 import { BuyerAccessDashboardCard } from "@/components/BuyerAccessDashboardCard";
 
 function eur(n: number) {
@@ -18,6 +18,15 @@ function eur(n: number) {
     maximumFractionDigits: 0
   }).format(n);
 }
+
+/** Die elf Prozess-Stufen, für den Überblick zu fünf Abschnitten zusammengefasst. */
+const STUFEN: { label: string; stages: SaleStageT[] }[] = [
+  { label: "Anfrage", stages: ["ANFRAGE_AKZEPTIERT"] },
+  { label: "Besichtigung", stages: ["BESICHTIGUNG"] },
+  { label: "Verhandlung", stages: ["VERHANDLUNG", "RESERVIERUNG_LOI"] },
+  { label: "Notar", stages: ["NOTARENTWURF", "NOTARTERMIN", "BEURKUNDET"] },
+  { label: "Übergabe", stages: ["AUFLASSUNGSVORMERKUNG", "KAUFPREISZAHLUNG", "UEBERGABE", "EIGENTUMSUMSCHREIBUNG"] }
+];
 
 /**
  * Verkäufer-Sicht des Dashboards (Phase J5):
@@ -65,118 +74,37 @@ export function SellerView({
     .slice(0, 6);
 
   return (
-    <div className="space-y-8">
-      {/* Quick-Actions Verkäufer */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <QuickAction
-          href="/listings/new"
-          title="Neues Inserat"
-          subtitle="Immobilie inserieren"
-          accent="indigo"
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-              <path d="M3 9l9-6 9 6" /><path d="M5 9v11h14V9" /><path d="M12 14v4" /><path d="M10 16h4" />
-            </svg>
-          }
-        />
-        <QuickAction
-          href="/listings"
-          title="Meine Inserate"
-          subtitle={`${activeListings.length} aktiv · ${draftListings.length} Entwurf`}
-          accent="emerald"
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-              <path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" />
-              <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
-            </svg>
-          }
-        />
-        <QuickAction
-          href="/sales"
-          title="Verkaufsabwicklung"
-          subtitle={`${activeProcesses.length} laufend`}
-          accent="amber"
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-              <rect x="3" y="7" width="18" height="13" rx="2" />
-              <path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2" />
-              <path d="M3 12h18" />
-            </svg>
-          }
-        />
-        <QuickAction
-          href="#anfragen"
-          title="Offene Anfragen"
-          subtitle={`${pendingInquiries.length} unbeantwortet`}
-          accent="rose"
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-              <path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5 4h14l3 8v8H2v-8z" />
-            </svg>
-          }
-        />
-      </div>
-
-      {/* KPIs */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <HeroKpi
-          label="Pipeline-Wert (Verkauf)"
-          value={pipelineValue > 0 ? eur(pipelineValue) : "—"}
-          hint={`${activeProcesses.length} laufende Verkäufe`}
-        />
-        <Kpi
-          label="Aktive Inserate"
-          value={activeListings.length.toString()}
-          hint={`${draftListings.length} Entwurf · ${inNegotiation.length} verhandeln`}
-        />
-        <Kpi
-          label="Offene Anfragen"
-          value={pendingInquiries.length.toString()}
-          hint={`${sold.length} Inserate verkauft (gesamt)`}
-        />
-      </div>
-
-      {/* Stages-Verteilung — ein Mini pro Stage, das aktiv ist */}
-      <div>
-        <div className="mb-3 text-sm font-semibold text-zinc-900">
-          Verkäufe nach Status
+    <div className="space-y-12">
+      <div className="space-y-4">
+        <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+          <HauptKennzahl
+            label="Laufende Verkäufe"
+            wert={pipelineValue > 0 ? eur(pipelineValue) : "0 €"}
+            hinweis={activeProcesses.length === 1 ? "1 Verkauf in Abwicklung" : `${activeProcesses.length} Verkäufe in Abwicklung`}
+            stufen={STUFEN.map((s) => ({
+              label: s.label,
+              anzahl: s.stages.reduce((n, x) => n + (stageCounts[x] ?? 0), 0)
+            }))}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Kennzahl dunkel href="#anfragen" label="Offene Anfragen" wert={pendingInquiries.length.toString()} hinweis="warten auf deine Antwort" />
+            <Kennzahl href="/listings" label="Aktive Inserate" wert={activeListings.length.toString()} hinweis={`${draftListings.length} Entwurf · ${inNegotiation.length} in Verhandlung · ${sold.length} verkauft`} />
+          </div>
         </div>
-        {activeProcesses.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-5 text-center text-sm text-zinc-500">
-            Noch keine laufenden Verkaufsprozesse.{" "}
-            <Link
-              href="/sales"
-              className="font-medium text-indigo-600 hover:text-indigo-700"
-            >
-              Verkaufsabwicklung öffnen
-            </Link>{" "}
-            oder eine Anfrage akzeptieren.
-          </div>
-        ) : (
-          <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-            {SALE_STAGE_ORDER.map((stage) => {
-              const c = stageCounts[stage] ?? 0;
-              if (c === 0) return null;
-              return (
-                <div
-                  key={stage}
-                  className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3"
-                >
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-indigo-700">
-                    {SALE_STAGE_LABELS[stage]}
-                  </div>
-                  <div className="mt-1 text-xl font-semibold text-zinc-900">{c}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <Aktionen
+          punkte={[
+            { href: "/listings/new", titel: "Neues Inserat", text: "Immobilie anbieten" },
+            { href: "/sales", titel: "Verkaufsabwicklung", text: "Vom Angebot bis zum Notar" },
+            { href: "/offmarket", titel: "Off-Market", text: "Diskret an Investoren" },
+            { href: "/freigaben", titel: "Freigaben", text: "Unterlagen für Interessenten" }
+          ]}
+        />
       </div>
 
       {/* Offene Anfragen */}
       <div id="anfragen" className="space-y-3">
         <div className="flex items-end justify-between gap-3">
-          <div className="text-lg font-semibold text-zinc-900">
+          <div className="text-2xl text-ink">
             Offene Anfragen ({pendingInquiries.length})
           </div>
           <Link
@@ -225,7 +153,7 @@ export function SellerView({
       {/* Eigene Inserate als Mini-Tiles */}
       <div className="space-y-3">
         <div className="flex items-end justify-between gap-3">
-          <div className="text-lg font-semibold text-zinc-900">Meine Inserate</div>
+          <div className="text-2xl text-ink">Meine Inserate</div>
           <Link
             href="/listings"
             className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
@@ -268,7 +196,7 @@ export function SellerView({
                               : "bg-zinc-100 text-zinc-500"
                     }`}
                   >
-                    {l.status}
+                    {LISTING_STATUS_LABELS[l.status]}
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-zinc-500">{l.city}</div>
@@ -283,56 +211,6 @@ export function SellerView({
 
       {/* Phase M4 — Aktive Dokumenten-Freigaben */}
       <BuyerAccessDashboardCard />
-    </div>
-  );
-}
-
-function QuickAction({
-  href, title, subtitle, icon, accent
-}: {
-  href: string; title: string; subtitle: string;
-  icon: React.ReactNode; accent: "indigo" | "emerald" | "amber" | "rose";
-}) {
-  const accents = {
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    amber: "bg-amber-50 text-amber-600 ring-amber-100",
-    rose: "bg-rose-50 text-rose-600 ring-rose-100"
-  } as const;
-  return (
-    <Link
-      href={href}
-      className="group flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:shadow-md hover:border-zinc-300"
-    >
-      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${accents[accent]}`}>
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-zinc-900 group-hover:text-indigo-700">{title}</div>
-        <div className="text-xs text-zinc-500 mt-0.5">{subtitle}</div>
-      </div>
-    </Link>
-  );
-}
-
-function HeroKpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-2xl border-2 border-indigo-200 bg-white p-5 shadow-sm lg:col-span-1">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
-        {label}
-      </div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-zinc-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-zinc-500">{hint}</div> : null}
     </div>
   );
 }

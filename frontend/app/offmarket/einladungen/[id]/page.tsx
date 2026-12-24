@@ -128,7 +128,7 @@ export default async function InviteDetailPage({
       </div>
 
       {/* Objekt-Card */}
-      <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/40 to-white p-6">
+      <div className="rounded-2xl border border-amber-200 bg-white p-6">
         <div className="grid gap-6 lg:grid-cols-3">
           <div>
             <div className="text-[11px] text-zinc-500">Wunschpreis</div>

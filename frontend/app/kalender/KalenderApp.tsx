@@ -267,11 +267,9 @@ export default function KalenderApp() {
   const tagesListe = proTag.get(gewaehlt) ?? [];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto max-w-7xl">
       {/* ── Kopf ── */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 p-6 text-white shadow-xl shadow-indigo-900/20 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-violet-400/30 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8">
         <svg className="pointer-events-none absolute right-6 top-6 hidden opacity-[0.08] lg:block" width="220" height="160" viewBox="0 0 220 160" aria-hidden>
           {Array.from({ length: 5 }).map((_, r) => Array.from({ length: 7 }).map((__, c) => (
             <rect key={`${r}-${c}`} x={c * 31} y={r * 31} width="25" height="25" rx="6" fill="#fff" />
@@ -299,7 +297,7 @@ export default function KalenderApp() {
               className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 lg:min-w-[360px]"
             >
               <div className="relative">
-                <Countdown tage={Math.max(0, tageZwischen(heute, naechster.datum))} farbe={naechster.art === "VERSTEIGERUNG" ? "#fda4af" : "#a5f3fc"} />
+                <Countdown tage={Math.max(0, tageZwischen(heute, naechster.datum))} farbe={naechster.art === "VERSTEIGERUNG" ? "#e9a996" : "#dededa"} />
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-white px-1.5 text-[9px] font-bold uppercase text-indigo-700">Tage</span>
               </div>
               <div className="min-w-0">
@@ -343,7 +341,7 @@ export default function KalenderApp() {
             ))}
           </div>
           <button type="button" onClick={() => setDialog({ eintrag: null, datum: gewaehlt >= heute ? gewaehlt : heute })}
-            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700">
+            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-700">
             <span className="text-base leading-none">＋</span> Termin
           </button>
         </div>
@@ -357,10 +355,10 @@ export default function KalenderApp() {
             <button key={a.id} type="button"
               onClick={() => setAus((s) => { const n = new Set(s); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })}
               className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
-              style={an ? { background: a.hell, borderColor: a.ring, color: a.text } : { background: "#fff", borderColor: "#e4e4e7", color: "#a1a1aa", textDecoration: "line-through" }}
+              style={an ? { background: a.hell, borderColor: a.ring, color: a.text } : { background: "#fff", borderColor: "#dededa", color: "#858580", textDecoration: "line-through" }}
               aria-pressed={an}
             >
-              <span className="h-2 w-2 rounded-full" style={{ background: an ? a.farbe : "#d4d4d8" }} />{a.name}
+              <span className="h-2 w-2 rounded-full" style={{ background: an ? a.farbe : "#c9c9c4" }} />{a.name}
             </button>
           );
         })}
@@ -391,9 +389,9 @@ export default function KalenderApp() {
                       key={z.datum} type="button" onClick={() => tagWaehlen(z.datum)} onDoubleClick={() => setDialog({ eintrag: null, datum: z.datum })}
                       className={`group relative flex min-h-[78px] flex-col items-stretch gap-1 border-zinc-100 p-1.5 text-left transition sm:min-h-[108px] ${i % 7 !== 6 ? "border-r" : ""} ${i < 35 ? "border-b" : ""} ${z.wochenende ? "bg-zinc-50/60" : "bg-white"} ${istGewaehlt ? "z-10 ring-2 ring-inset ring-indigo-500" : "hover:bg-indigo-50/40"}`}
                     >
-                      {hatVersteigerung && z.imMonat ? <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-rose-50/80 to-transparent" /> : null}
+                      {hatVersteigerung && z.imMonat ? <span className="pointer-events-none absolute inset-0 bg-white" /> : null}
                       <span className="relative flex items-center justify-between">
-                        <span className={`grid h-7 w-7 place-items-center rounded-full text-xs tabular-nums ${istHeute ? "bg-indigo-600 font-bold text-white shadow-md shadow-indigo-600/40" : z.imMonat ? "font-semibold text-zinc-800" : "text-zinc-300"}`}>{z.tag}</span>
+                        <span className={`grid h-7 w-7 place-items-center rounded-full text-xs tabular-nums ${istHeute ? "bg-indigo-600 font-bold text-white shadow-md" : z.imMonat ? "font-semibold text-zinc-800" : "text-zinc-300"}`}>{z.tag}</span>
                         {liste.length ? (
                           <span className="flex gap-0.5 sm:hidden">
                             {liste.slice(0, 3).map((e) => <span key={e.key} className="h-1.5 w-1.5 rounded-full" style={{ background: META[e.art].farbe }} />)}
@@ -430,9 +428,9 @@ export default function KalenderApp() {
               )) : (
                 <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-200 px-4 py-8 text-center">
                   <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden>
-                    <rect x="6" y="10" width="44" height="40" rx="10" fill="#eef2ff" />
-                    <rect x="6" y="10" width="44" height="12" rx="6" fill="#c7d2fe" />
-                    <circle cx="20" cy="34" r="3" fill="#a5b4fc" /><circle cx="36" cy="34" r="3" fill="#e0e7ff" />
+                    <rect x="6" y="10" width="44" height="40" rx="10" fill="#efefed" />
+                    <rect x="6" y="10" width="44" height="12" rx="6" fill="#c9c9c4" />
+                    <circle cx="20" cy="34" r="3" fill="#a3a39e" /><circle cx="36" cy="34" r="3" fill="#dededa" />
                   </svg>
                   <div className="mt-2 text-sm font-medium text-zinc-700">Keine Termine</div>
                   <button type="button" onClick={() => setDialog({ eintrag: null, datum: gewaehlt })} className="mt-1 text-xs font-semibold text-indigo-600 hover:underline">Termin anlegen</button>

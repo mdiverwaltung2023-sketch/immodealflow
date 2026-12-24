@@ -19,7 +19,7 @@ export function TrustScorePanel({ trust }: { trust: TrustScoreT }) {
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white">
+            <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-night text-white">
               <span className="text-2xl font-bold leading-none">{trust.score}</span>
               <span className="text-[10px] uppercase tracking-wide opacity-80">/ 100</span>
             </div>

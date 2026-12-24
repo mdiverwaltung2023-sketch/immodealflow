@@ -1,94 +1,102 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewModeToggle } from "@/components/ViewModeToggle";
 import { PlanBadge } from "@/components/PlanBadge";
 import { NotificationBell } from "@/components/NotificationBell";
+import { NavInhalt } from "@/components/SideNav";
 import type { UserPlanT, UserRoleT } from "@/lib/api";
 
+const ROLLE: Record<UserRoleT, string> = {
+  INVESTOR: "Investor",
+  SELLER: "Verkäufer",
+  LANDLORD: "Vermieter",
+  TENANT: "Mieter",
+  BROKER: "Makler",
+  BOTH: "Mehrere Rollen"
+};
+
 /**
- * Topbar oben in der eingeloggten App-Shell.
- * Auf mobile zeigt sie zusätzlich Logo (weil dann Sidebar ausgeblendet ist).
- * Bei Rolle BOTH erscheint zusätzlich der Sidebar-Modus-Toggle.
- * Plan-Badge rechts neben dem Rollen-Badge — Free klickbar zur Pricing-Page.
+ * Kopfzeile der App. Unter 1024px trägt sie Logo und Menü, dort gibt es keine Seitenleiste.
  */
-export function TopBar({
-  userRole,
-  plan
-}: {
-  userRole: UserRoleT;
-  plan: UserPlanT;
-}) {
+export function TopBar({ userRole, plan, isAdmin = false }: { userRole: UserRoleT; plan: UserPlanT; isAdmin?: boolean }) {
+  const pathname = usePathname();
+  const [offen, setOffen] = useState(false);
+  const knopf = useRef<HTMLButtonElement>(null);
+  const mehrereRollen = userRole === "BOTH" || userRole === "BROKER";
+
+  useEffect(() => setOffen(false), [pathname]);
+
+  useEffect(() => {
+    if (!offen) return;
+    const vorher = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOffen(false);
+      knopf.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = vorher;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [offen]);
+
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/85 backdrop-blur">
-      <div className="flex items-center justify-between px-4 lg:px-8 h-14 gap-3">
-        {/* Logo nur auf Mobile sichtbar */}
-        <Link href="/dashboard" className="flex flex-col items-center gap-0 lg:hidden">
-          <BrandLogo width={120} />
-          <span className="font-serif text-[10px] font-semibold tracking-[0.4em] bg-clip-text text-transparent bg-gradient-to-br from-indigo-600 to-violet-700">
-            OIKOS
-          </span>
-        </Link>
+    <>
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md print:hidden">
+        <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-8">
+          <Link href="/dashboard" aria-label="Zum Dashboard" className="lg:hidden">
+            <BrandLogo size={26} />
+          </Link>
 
-        {/* ViewModeToggle: zentriert, nur fuer Multi-Rollen (BOTH, BROKER) */}
-        <div className="hidden lg:flex flex-1 justify-center">
-          <ViewModeToggle userRole={userRole} />
+          <div className="hidden lg:block">
+            {mehrereRollen ? (
+              <ViewModeToggle userRole={userRole} />
+            ) : (
+              <span className="eyebrow">{ROLLE[userRole]}</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden md:inline-flex">
+              <PlanBadge plan={plan} />
+            </span>
+            <NotificationBell />
+            <UserButton afterSignOutUrl="/" />
+            <button
+              ref={knopf}
+              type="button"
+              onClick={() => setOffen((o) => !o)}
+              aria-expanded={offen}
+              aria-controls="app-menue"
+              aria-label={offen ? "Menü schließen" : "Menü öffnen"}
+              className="-mr-2 flex h-11 w-11 items-center justify-center lg:hidden"
+            >
+              <span aria-hidden className="relative block h-3 w-6">
+                <span className={`absolute left-0 top-0 h-[1.5px] w-full bg-ink transition-transform duration-300 ease-premium ${offen ? "translate-y-[5.25px] rotate-45" : ""}`} />
+                <span className={`absolute bottom-0 left-0 h-[1.5px] w-full bg-ink transition-transform duration-300 ease-premium ${offen ? "-translate-y-[5.25px] -rotate-45" : ""}`} />
+              </span>
+            </button>
+          </div>
         </div>
+      </header>
 
-        <div className="flex items-center gap-3">
-          <NotificationBell />
-          <span className="hidden md:inline-flex">
-            <PlanBadge plan={plan} />
-          </span>
-          <RoleBadge role={userRole} />
-          <UserButton afterSignOutUrl="/" />
-        </div>
-      </div>
-
-      {/* Mobile-Toggle separat unter Header (auf grossen Screens schon im flex zentriert) */}
-      {userRole === "BOTH" || userRole === "BROKER" ? (
-        <div className="flex justify-center border-t border-zinc-100 bg-white/85 py-2 lg:hidden">
-          <ViewModeToggle userRole={userRole} />
+      {offen ? (
+        <div id="app-menue" role="dialog" aria-modal="true" aria-label="Menü" className="fixed inset-x-0 bottom-0 top-16 z-30 flex flex-col bg-night lg:hidden">
+          {mehrereRollen ? (
+            <div className="border-b border-white/10 p-4">
+              <ViewModeToggle userRole={userRole} />
+            </div>
+          ) : null}
+          <NavInhalt userRole={userRole} plan={plan} isAdmin={isAdmin} onNavigate={() => setOffen(false)} />
         </div>
       ) : null}
-    </header>
-  );
-}
-
-function RoleBadge({ role }: { role: UserRoleT }) {
-  const label =
-    role === "INVESTOR"
-      ? "Investor"
-      : role === "SELLER"
-      ? "Verkäufer"
-      : role === "LANDLORD"
-      ? "Vermieter"
-      : role === "TENANT"
-      ? "Mieter"
-      : role === "BROKER"
-      ? "Makler"
-      : "Mehrere Rollen";
-  const tone =
-    role === "INVESTOR"
-      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-      : role === "SELLER"
-      ? "bg-amber-50 text-amber-800 border-amber-200"
-      : role === "LANDLORD"
-      ? "bg-rose-50 text-rose-700 border-rose-200"
-      : role === "TENANT"
-      ? "bg-cyan-50 text-cyan-700 border-cyan-200"
-      : role === "BROKER"
-      ? "bg-violet-50 text-violet-700 border-violet-200"
-      : "bg-emerald-50 text-emerald-700 border-emerald-200";
-  return (
-    <span
-      className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${tone}`}
-      title={`Deine Rolle aus dem Onboarding: ${label}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-      {label}
-    </span>
+    </>
   );
 }

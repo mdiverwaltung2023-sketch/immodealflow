@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { GeometricBackground } from "./(marketing)/components/GeometricBackground";
@@ -29,16 +30,18 @@ export default async function Home() {
   if (a.userId) {
     redirect("/dashboard");
   }
+  // Auf app.infinityoikos.com gibt es keine Startseite, die liegt auf www.
+  if (headers().get("host")?.startsWith("app.")) redirect("/sign-in");
 
   const pillars: Pillar[] = [
     {
       eyebrow: "Investoren",
       title: "Bessere Deals, früher.",
-      desc: "Off-Market-Vorsprung und KI-Bietlimit pro Objekt.",
+      desc: "Off-Market-Zugang und KI-Bietlimit pro Objekt.",
       bullets: [
-        "Off-Market-Deals 4–7 Tage vor allen anderen",
+        "Zugang zu Off-Market-Inseraten",
         "KI-gestützte Bietlimits — datenbasiert, nachvollziehbar",
-        "Verifiziert-Badge: Anfragen werden häufiger angenommen"
+        "Verifiziert-Badge: Verkäufer sehen, mit wem sie sprechen"
       ],
       ctaLabel: "Investor Club",
       ctaHref: "/pricing",
@@ -89,7 +92,7 @@ export default async function Home() {
             </h1>
             <p className="mt-4 max-w-xl text-base text-zinc-600">
               Datengetriebene Schätzung in 30 Sekunden — kostenlos und ohne Anmeldung.
-              Mehrfamilienhäuser, Eigentumswohnungen, Gewerbe. Off-Market-Vorsprung
+              Mehrfamilienhäuser, Eigentumswohnungen, Gewerbe. Off-Market-Zugang
               und KI-Bietlimit für Mitglieder im Investor Club.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -131,8 +134,8 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-4 -mt-8">
         <TrustStrip
           stats={[
-            { big: "1.200+", small: "Off-Market-Objekte analysiert" },
-            { big: "Ø 4,2 %", small: "präzisere Bietlimits dank KI-Modell" },
+            { big: "800+", small: "Versteigerungstermine in NRW, täglich abgeglichen" },
+            { big: "30 Sek.", small: "bis zur ersten Marktorientierung" },
             { big: "AGG-konform", small: "Anti-Diskriminierung by design" }
           ]}
         />
@@ -179,7 +182,7 @@ export default async function Home() {
           items={[
             {
               q: "Was bringt mir der Off-Market-Zugang konkret?",
-              a: "Off-Market-Inserate werden 4–7 Tage vor allen anderen für Investor-Club-Mitglieder freigeschaltet. Du siehst Deals in dem Fenster, in dem die besten Preise gemacht werden."
+              a: "Verkäufer können ihr Objekt diskret anbieten, ohne die Adresse zu zeigen. Als Mitglied im Investor Club filterst du gezielt nach diesen Off-Market-Inseraten."
             },
             {
               q: "Wie zuverlässig ist die KI-Analyse?",

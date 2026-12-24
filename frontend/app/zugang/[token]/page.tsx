@@ -113,7 +113,7 @@ export default async function ZugangPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       {/* Header */}
-      <header className="rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-6 shadow-sm">
+      <header className="rounded-3xl border border-indigo-200 bg-white p-6 shadow-sm">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
           Vom Verkäufer freigegebene Unterlagen
         </div>

@@ -144,7 +144,7 @@ export default async function TenantLandingPage() {
 
       {/* MIETER-PROFIL TEASER */}
       <section className="mx-auto max-w-4xl px-4 py-20">
-        <div className="rounded-3xl bg-gradient-to-br from-cyan-600 to-teal-700 p-8 text-white shadow-xl sm:p-10">
+        <div className="rounded-3xl bg-night p-8 text-white shadow-xl sm:p-10">
           <div className="grid gap-6 sm:grid-cols-2 sm:items-center">
             <div>
               <div className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">

@@ -131,9 +131,14 @@ app.post(
 app.use(express.json({ limit: "2mb" }));
 
 // Standard-CORS: nur Vercel-Domain + localhost (FRONTEND_ORIGIN env)
+// Seit der Trennung Website (www) / App (app.) rufen beide die API auf. Die eigenen
+// Adressen sind deshalb immer erlaubt, FRONTEND_ORIGIN ergaenzt sie.
+const OIKOS_ORIGINS = ["https://www.infinityoikos.com", "https://app.infinityoikos.com"];
 app.use(
   cors({
-    origin: process.env.FRONTEND_ORIGIN?.split(",").map((s) => s.trim()) ?? true
+    origin: process.env.FRONTEND_ORIGIN
+      ? [...new Set([...process.env.FRONTEND_ORIGIN.split(",").map((s) => s.trim()).filter(Boolean), ...OIKOS_ORIGINS])]
+      : true
   })
 );
 

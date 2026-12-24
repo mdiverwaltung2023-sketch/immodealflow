@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 // Öffentliche Routes — alles andere ist geschützt
@@ -15,7 +16,17 @@ const isPublicRoute = createRouteMatcher([
   "/bookmarklet(.*)" // damit das Bookmarklet die Anleitungs-Seite ohne Login lesen kann; receive-Endpoint hat eigene Auth-Logik
 ]);
 
+/**
+ * Aufteilung wie bei Nous, Domos und Eidos: www = Website (Ordner marketing/), app. = diese App.
+ * Solange www noch auf dieses Projekt zeigt, laufen die bisherigen Landingpages hier weiter.
+ */
+const WEBSITE = "https://www.infinityoikos.com";
+const isWebsiteRoute = createRouteMatcher(["/mieten(.*)", "/verkaufen(.*)"]);
+
 export default clerkMiddleware(async (auth, req) => {
+  if (req.headers.get("host")?.startsWith("app.") && isWebsiteRoute(req)) {
+    return NextResponse.redirect(`${WEBSITE}${req.nextUrl.pathname}${req.nextUrl.search}`);
+  }
   if (!isPublicRoute(req)) {
     await auth.protect();
   }

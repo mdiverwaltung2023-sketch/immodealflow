@@ -278,7 +278,7 @@ export default function Studio({ id }: { id: string }) {
 
       {/* KI-Einschaetzung */}
       {ki ? (
-        <div className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/70 to-white p-4">
+        <div className="rounded-2xl border border-indigo-100 bg-white p-4">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
             KI-Einschätzung
             <span className="rounded bg-white px-1.5 py-0.5 font-medium normal-case tracking-normal text-zinc-700">Lage {ki.lage}</span>
@@ -300,11 +300,11 @@ export default function Studio({ id }: { id: string }) {
         rechts={zvg ? <span className={`text-[11px] ${grenzeText.c}`}>{grenzeText.t}</span> : <span className="text-[11px] text-zinc-500">{e.gebotProzent < 100 ? `${100 - e.gebotProzent} % unter Angebotspreis` : "zum Angebotspreis"}</span>}>
         <GebotsLeiste verkehrswert={vw} zonen={zvg} marken={[
           ...(zvg ? [
-            { label: "5/10", wert: vw * 0.5, farbe: "#e11d48", oben: true },
-            { label: "7/10", wert: vw * 0.7, farbe: "#b45309", oben: true },
-            { label: "Verkehrswert", wert: vw, farbe: "#52525b", oben: true }
-          ] : [{ label: "Angebotspreis", wert: vw, farbe: "#52525b", oben: true }]),
-          { label: zvg ? "Ihr Gebot" : "Ihr Kaufpreis", wert: f.a.gebot, farbe: "#18181b" },
+            { label: "5/10", wert: vw * 0.5, farbe: "#a1260d", oben: true },
+            { label: "7/10", wert: vw * 0.7, farbe: "#6f531b", oben: true },
+            { label: "Verkehrswert", wert: vw, farbe: "#565652", oben: true }
+          ] : [{ label: "Angebotspreis", wert: vw, farbe: "#565652", oben: true }]),
+          { label: zvg ? "Ihr Gebot" : "Ihr Kaufpreis", wert: f.a.gebot, farbe: "#171717" },
           ...(f.maxGebotFuerMarge > 0 ? [{ label: "Flip 15 % Marge", wert: f.maxGebotFuerMarge, farbe: FARBE.flip }] : []),
           ...(gebotFuer5 > 0 ? [{ label: "Hold 5 % brutto", wert: gebotFuer5, farbe: FARBE.hold }] : [])
         ]} />

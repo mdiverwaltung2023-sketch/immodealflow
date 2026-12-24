@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { BrandLogo, BrandWordmark } from "@/components/BrandLogo";
+import { BrandLogo } from "@/components/BrandLogo";
+import { Pfeil } from "@/components/Kacheln";
 import { PlanBadge } from "@/components/PlanBadge";
 import type { UserPlanT, UserRoleT } from "@/lib/api";
 import {
@@ -36,43 +37,7 @@ type Section = {
     | "admin";
   title: string;
   items: Item[];
-  /** Optionaler Farb-Akzent fuer hervorgehobene Sektionen */
-  accent?: "offmarket" | "capital" | "coinvest";
 };
-
-/** Akzent-Styles fuer hervorgehobene Sektionen (Offmarket=Gold, Capital=Gruen). */
-const ACCENTS = {
-  offmarket: {
-    wrap: "rounded-xl border border-amber-200/70 bg-gradient-to-b from-amber-50/60 to-white px-1 py-2",
-    title: "px-3 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700",
-    dot: "bg-amber-500",
-    dotShadow: "0 0 6px 1px rgba(245, 158, 11, 0.5)",
-    itemActive: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium bg-amber-100/80 text-amber-900",
-    itemIdle: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-amber-50 hover:text-amber-900",
-    iconActive: "text-amber-600",
-    iconIdle: "text-amber-500/80"
-  },
-  capital: {
-    wrap: "rounded-xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/60 to-white px-1 py-2",
-    title: "px-3 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700",
-    dot: "bg-emerald-500",
-    dotShadow: "0 0 6px 1px rgba(16, 185, 129, 0.5)",
-    itemActive: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium bg-emerald-100/80 text-emerald-900",
-    itemIdle: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-900",
-    iconActive: "text-emerald-600",
-    iconIdle: "text-emerald-500/80"
-  },
-  coinvest: {
-    wrap: "rounded-xl border border-teal-300/70 bg-gradient-to-b from-teal-50/80 to-white px-1 py-2 shadow-sm",
-    title: "px-3 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-700",
-    dot: "bg-teal-500",
-    dotShadow: "0 0 6px 1px rgba(20, 184, 166, 0.55)",
-    itemActive: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium bg-teal-100/80 text-teal-900",
-    itemIdle: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-teal-50 hover:text-teal-900",
-    iconActive: "text-teal-600",
-    iconIdle: "text-teal-500/80"
-  }
-} as const;
 
 /* ---------- Mini-Icon-Set (inline SVGs) ---------- */
 
@@ -84,7 +49,7 @@ function Icon({ children }: { children: ReactNode }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="shrink-0"
@@ -239,9 +204,9 @@ const SECTION_OVERVIEW: Section = {
 
 const SECTION_INVESTOR: Section = {
   id: "investor",
-  title: "Als Investor (kaufen)",
+  title: "Kaufen",
   items: [
-    { href: "/marketplace", label: "Marketplace", icon: IcStore },
+    { href: "/marketplace", label: "Marktplatz", icon: IcStore },
     { href: "/inquiries", label: "Meine Anfragen", icon: IcInbox },
     { href: "/empfangene-freigaben", label: "Erhaltene Unterlagen", icon: IcInbox },
     { href: "/auctions", label: "Versteigerungen", icon: IcGavel },
@@ -252,24 +217,22 @@ const SECTION_INVESTOR: Section = {
 };
 
 // --- Phase N — Oikos Capital Layer ----------------------------------
-// Eigene, gruen akzentuierte Sektion. Die Finanzierung soll als
+// Eigene Sektion. Die Finanzierung soll als
 // eigenstaendige Saeule sichtbar sein, nicht als Unterpunkt.
 const SECTION_FINANCING: Section = {
   id: "financing",
-  title: "Finanzierung · Capital Layer",
-  accent: "capital",
+  title: "Finanzierung",
   items: [
     { href: "/finanzierung", label: "Finanzierungs-Cockpit", icon: IcBank, exact: true }
   ]
 };
 
 // --- Phase Q — Co-Investment Hub -----------------------------------
-// Eigene, teal akzentuierte Saeule. Partnersuche fuer Co-Investments
+// Eigene Saeule. Partnersuche fuer Co-Investments
 // soll als eigenstaendiger Bereich sichtbar sein, nicht als Unterpunkt.
 const SECTION_COINVEST: Section = {
   id: "coinvest",
-  title: "Co-Investment · Partner finden",
-  accent: "coinvest",
+  title: "Co-Investment",
   items: [
     { href: "/co-investments", label: "Co-Investment-Marktplatz", icon: IcBuildings, exact: true },
     { href: "/co-investments/neu", label: "Gesuch anlegen", icon: IcPlus },
@@ -280,7 +243,7 @@ const SECTION_COINVEST: Section = {
 
 const SECTION_SELLER: Section = {
   id: "seller",
-  title: "Als Verkäufer (anbieten)",
+  title: "Verkaufen",
   items: [
     { href: "/listings", label: "Meine Inserate", icon: IcList },
     { href: "/listings/new", label: "Inserat anlegen", icon: IcPlus },
@@ -291,7 +254,7 @@ const SECTION_SELLER: Section = {
 
 const SECTION_LANDLORD: Section = {
   id: "landlord",
-  title: "Als Vermieter (vermieten)",
+  title: "Vermieten",
   items: [
     { href: "/rentals", label: "Mietobjekte", icon: IcKey },
     { href: "/rentals/new", label: "Mietobjekt anlegen", icon: IcPlus }
@@ -300,7 +263,7 @@ const SECTION_LANDLORD: Section = {
 
 const SECTION_RENT_SEARCH: Section = {
   id: "rentSearch",
-  title: "Wohnung mieten (suchen)",
+  title: "Wohnung suchen",
   items: [
     { href: "/rental-marketplace", label: "Mietbörse", icon: IcStore },
     { href: "/me/applications-sent", label: "Meine Bewerbungen", icon: IcInbox }
@@ -330,14 +293,13 @@ const SECTION_ADMIN: Section = {
 
 // --- Phase F (Offmarket-Layer) --------------------------------------
 //
-// Eigene Sektion mit goldenem Akzent — der Begriff "Offmarket" zieht
+// Eigene Sektion — der Begriff "Offmarket" zieht
 // sich bewusst durch alle Items als Markenversprechen + Lead-Magnet
 // fuer eBay-Verkaufsgespraeche.
 
 const SECTION_OFFMARKET_SELLER: Section = {
   id: "offmarketSeller",
-  title: "Offmarket · diskret verkaufen",
-  accent: "offmarket",
+  title: "Off-Market",
   items: [
     { href: "/offmarket", label: "Offmarket-Hub", icon: IcLock, exact: true },
     { href: "/offmarket/leads", label: "Meine Offmarket-Inserate", icon: IcList },
@@ -348,8 +310,7 @@ const SECTION_OFFMARKET_SELLER: Section = {
 
 const SECTION_OFFMARKET_INVESTOR: Section = {
   id: "offmarketInvestor",
-  title: "Offmarket · Vorab-Zugang",
-  accent: "offmarket",
+  title: "Off-Market",
   items: [
     { href: "/offmarket", label: "Offmarket-Hub", icon: IcLock, exact: true },
     { href: "/offmarket/einladungen", label: "Offmarket-Einladungen", icon: IcEnvelope }
@@ -403,147 +364,132 @@ function isActive(pathname: string, item: Item): boolean {
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
 
-export function SideNav({
-  userRole,
-  plan,
-  isAdmin = false
-}: {
-  userRole: UserRoleT;
-  plan: UserPlanT;
-  isAdmin?: boolean;
-}) {
-  const pathname = usePathname() || "/";
-  const allowed = getAllowedModes(userRole);
-  const [viewMode, setViewMode] = useState<ViewMode>(defaultModeForRole(userRole));
-  const [hydrated, setHydrated] = useState(false);
-
-  // ViewMode aus localStorage initialisieren + auf Toggle-Events hören.
-  // Multi-Rollen wechseln dynamisch; reine Rollen haben einen einzigen Mode
-  // und ignorieren externe Events.
+/** Aktive Sicht (Investor, Verkäufer, …) inkl. Umschalten über den Toggle. */
+function useViewMode(userRole: UserRoleT): ViewMode {
+  const [mode, setMode] = useState<ViewMode>(defaultModeForRole(userRole));
   useEffect(() => {
-    setHydrated(true);
-    setViewMode(readViewModeFor(userRole));
-
+    // ViewMode aus localStorage initialisieren + auf Toggle-Events hören.
+    setMode(readViewModeFor(userRole));
     function onChange(e: Event) {
       const detail = (e as CustomEvent<ViewMode>).detail;
-      if (allowed.includes(detail)) setViewMode(detail);
+      if (getAllowedModes(userRole).includes(detail)) setMode(detail);
     }
     window.addEventListener(VIEW_MODE_EVENT, onChange);
     return () => window.removeEventListener(VIEW_MODE_EVENT, onChange);
-  }, [userRole, allowed]);
+  }, [userRole]);
+  return mode;
+}
 
-  // Vor Hydration: nutze den Default-Mode der Rolle (Sub-View ist klar bestimmt).
-  const effectiveMode = hydrated ? viewMode : defaultModeForRole(userRole);
-  const sections = getVisibleSections(userRole, effectiveMode, isAdmin);
+const ZU_KEY = "oikos_nav_zu";
+/** Diese Bereiche sind beim ersten Besuch eingeklappt, damit die Leiste ruhig bleibt. */
+const ANFANGS_ZU = ["coinvest", "offmarketInvestor", "admin"];
+
+type NavProps = { userRole: UserRoleT; plan: UserPlanT; isAdmin?: boolean };
+
+/** Navigation auf dunklem Grund: Seitenleiste am Desktop, Menü auf Handy und Tablet. */
+export function NavInhalt({ userRole, plan, isAdmin = false, onNavigate }: NavProps & { onNavigate?: () => void }) {
+  const pathname = usePathname() || "/";
+  const mode = useViewMode(userRole);
+  const sections = getVisibleSections(userRole, mode, isAdmin);
+  const [zu, setZu] = useState<string[]>(ANFANGS_ZU);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(ZU_KEY) ?? "null");
+      if (Array.isArray(saved)) setZu(saved.filter((x) => typeof x === "string"));
+    } catch { /* Standard behalten */ }
+  }, []);
+
+  function umschalten(id: string) {
+    setZu((alt) => {
+      const neu = alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id];
+      try { window.localStorage.setItem(ZU_KEY, JSON.stringify(neu)); } catch { /* gesperrt */ }
+      return neu;
+    });
+  }
+
+  // Genau ein Eintrag ist aktiv: der mit dem längsten passenden Pfad
+  const aktiv = sections
+    .flatMap((s) => s.items)
+    .filter((i) => isActive(pathname, i))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 lg:border-r lg:border-zinc-200 lg:bg-white">
-      <Link
-        href="/dashboard"
-        className="flex flex-col items-center gap-1 px-4 py-5 border-b border-zinc-200"
-      >
-        <BrandLogo width={170} />
-        <BrandWordmark size="md" />
-      </Link>
-
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+    <div className="auf-dunkel flex min-h-0 flex-1 flex-col">
+      <nav aria-label="Hauptnavigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-color:#3f3f3c_transparent] [scrollbar-width:thin]">
         {sections.map((section) => {
-          const acc = section.accent ? ACCENTS[section.accent] : null;
+          const enthaeltAktiv = section.items.some((i) => i.href === aktiv);
+          const offen = !zu.includes(section.id) || enthaeltAktiv;
           return (
-            <div key={section.id} className={acc ? acc.wrap : undefined}>
-              <div
-                className={
-                  acc
-                    ? acc.title
-                    : "px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400"
-                }
+            <div key={section.id} className="border-b border-white/10 py-2 last:border-b-0">
+              <button
+                type="button"
+                onClick={() => umschalten(section.id)}
+                aria-expanded={offen}
+                className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-night-soft transition-colors hover:text-white"
               >
-                {acc ? (
-                  <span
-                    className={`inline-block h-1.5 w-1.5 rounded-full ${acc.dot}`}
-                    style={{ boxShadow: acc.dotShadow }}
-                  />
-                ) : null}
-                <span>{section.title}</span>
-              </div>
-              <ul className="space-y-1">
-                {section.items.map((item) => {
-                  const active = isActive(pathname, item);
-                  if (acc) {
+                {section.title}
+                <span aria-hidden className="relative h-2.5 w-2.5">
+                  <span className="absolute left-0 top-1/2 h-px w-full bg-current" />
+                  <span className={`absolute left-1/2 top-0 h-full w-px bg-current transition-transform duration-300 ease-premium ${offen ? "scale-y-0" : ""}`} />
+                </span>
+              </button>
+              {offen ? (
+                <ul className="pb-1">
+                  {section.items.map((item) => {
+                    const an = item.href === aktiv;
                     return (
                       <li key={item.href}>
                         <Link
                           href={item.href}
-                          className={active ? acc.itemActive : acc.itemIdle}
+                          onClick={onNavigate}
+                          aria-current={an ? "page" : undefined}
+                          className={`flex items-center gap-3 px-3 py-2 text-[0.875rem] font-medium transition-colors duration-200 ${
+                            an ? "bg-white text-ink" : "text-white/75 hover:bg-white/[0.07] hover:text-white"
+                          }`}
                         >
-                          <span className={active ? acc.iconActive : acc.iconIdle}>
-                            {item.icon}
-                          </span>
-                          <span>{item.label}</span>
+                          <span className={an ? "text-ink" : "text-white/50"}>{item.icon}</span>
+                          {item.label}
                         </Link>
                       </li>
                     );
-                  }
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        className={
-                          active
-                            ? 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700'
-                            : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
-                        }
-                      >
-                        <span className={active ? 'text-indigo-600' : 'text-zinc-400'}>
-                          {item.icon}
-                        </span>
-                        <span>{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                  })}
+                </ul>
+              ) : null}
             </div>
           );
         })}
       </nav>
 
-      <div className="border-t border-zinc-200 px-4 py-4">
-        {plan === 'FREE' ? (
-          <Link
-            href="/pricing"
-            className="block rounded-lg bg-gradient-to-br from-indigo-600 to-violet-700 p-3 text-white shadow-sm transition hover:shadow-md"
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-200">
-              Beobachter
-            </div>
-            <div className="mt-0.5 text-sm font-semibold">Investor Club starten</div>
-            <div className="mt-1 text-[10px] text-indigo-100/90">
-              Offmarket-Vorsprung KI-Bietlimit 19 EUR pro Monat
-            </div>
+      <div className="border-t border-white/10 p-4">
+        {plan === "FREE" ? (
+          <Link href="/pricing" onClick={onNavigate} className="group block border border-white/20 p-4 transition-colors hover:border-white/50">
+            <span className="flex items-center justify-between text-sm font-medium text-white">
+              Investor Club
+              <Pfeil className="h-4 w-4 transition-transform duration-300 ease-premium group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </span>
+            <span className="mt-1 block text-xs text-night-soft">Off-Market und KI-Bietlimit, 19 € im Monat</span>
           </Link>
         ) : (
-          <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white p-3">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                Aktueller Plan
-              </div>
-              <div className="mt-1">
-                <PlanBadge plan={plan} size="md" asLink={false} />
-              </div>
-            </div>
-            <Link
-              href="/profile"
-              className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
-            >
+          <div className="flex items-center justify-between gap-3">
+            <PlanBadge plan={plan} size="md" asLink={false} />
+            <Link href="/profile" onClick={onNavigate} className="text-xs font-medium text-night-soft hover:text-white">
               Verwalten
             </Link>
           </div>
         )}
-        <div className="mt-3 text-[10px] text-zinc-400">
-          (c) {new Date().getFullYear()} Infinity Oikos
-        </div>
       </div>
+    </div>
+  );
+}
+
+export function SideNav(props: NavProps) {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-night lg:flex">
+      <Link href="/dashboard" aria-label="Zum Dashboard" className="auf-dunkel flex h-16 shrink-0 items-center border-b border-white/10 px-6">
+        <BrandLogo tone="light" size={28} />
+      </Link>
+      <NavInhalt {...props} />
     </aside>
   );
 }

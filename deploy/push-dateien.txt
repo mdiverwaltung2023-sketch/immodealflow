@@ -1,4 +1,10 @@
 backend/src/index.ts
-backend/prisma/schema.prisma
-backend/prisma/migrations/20261219110000_paket_ref
-frontend/app/investor-paket
+frontend/middleware.ts
+frontend/next.config.mjs
+frontend/tailwind.config.ts
+frontend/app
+frontend/components
+frontend/lib/clerk-stil.ts
+frontend/lib/ziel.ts
+frontend/public/brand
+marketing

@@ -43,7 +43,7 @@ function Kpi({
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3 break-inside-avoid">
       <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{label}</div>
-      <div className="mt-1 text-lg font-bold" style={{ color: color ?? "#0e1525" }}>
+      <div className="mt-1 text-lg font-bold" style={{ color: color ?? "#171717" }}>
         {value}
       </div>
       {sub ? <div className="text-[11px] text-zinc-500">{sub}</div> : null}
@@ -77,8 +77,8 @@ export function FinanceCalculator({ price, rent }: { price: number; rent: number
   const dscrVal = hasDebt ? dscr(fa.noiMonthly, rate) : Infinity;
   const ltv = price > 0 ? (fa.loan / price) * 100 : 0;
 
-  const dscrColor = !hasDebt ? "#0e1525" : dscrVal >= 1.25 ? "#059669" : dscrVal >= 1.0 ? "#f59e0b" : "#e11d48";
-  const cfColor = fa.cashflow >= 0 ? "#059669" : "#e11d48";
+  const dscrColor = !hasDebt ? "#171717" : dscrVal >= 1.25 ? "#3a6a45" : dscrVal >= 1.0 ? "#a5802f" : "#a1260d";
+  const cfColor = fa.cashflow >= 0 ? "#3a6a45" : "#a1260d";
 
   // Balken EK vs. Darlehen
   const ekPct = totalInvestment > 0 ? (clampedEquity / totalInvestment) * 100 : 0;

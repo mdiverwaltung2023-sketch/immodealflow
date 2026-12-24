@@ -1,5 +1,6 @@
 "use client";
 
+import { holeZiel } from "@/lib/ziel";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApiFetch } from "@/lib/client-fetch";
@@ -55,7 +56,7 @@ export function OnboardingForm({ initial }: { initial: { name: string; role: Use
       }
       // Backend hat referredById gespeichert (oder ignoriert) — Key kann weg.
       clearStoredReferral();
-      router.push("/dashboard");
+      router.push(holeZiel() ?? "/dashboard");
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fehler");

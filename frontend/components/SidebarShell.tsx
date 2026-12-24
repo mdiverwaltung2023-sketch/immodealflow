@@ -19,17 +19,17 @@ export async function SidebarShell({ children }: { children: ReactNode }) {
   const isAdmin = me?.isAdmin === true;
 
   return (
-    <div className="flex min-h-screen bg-zinc-50">
+    <div className="flex min-h-screen bg-canvas">
       <SideNav userRole={userRole} plan={plan} isAdmin={isAdmin} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar userRole={userRole} plan={plan} />
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+        <TopBar userRole={userRole} plan={plan} isAdmin={isAdmin} />
+        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-10">
           <div className="mx-auto max-w-[1500px]">{children}</div>
         </main>
-        <footer className="border-t border-zinc-200 bg-white px-4 py-4 lg:px-8 text-xs text-zinc-500">
-          Infinity Oikos · Marketplace für Investoren und Verkäufer ·{" "}
-          <a href="mailto:info@infinityoikos.com" className="underline hover:text-zinc-700">
-            info@infinityoikos.com
+        <footer className="border-t border-line px-4 py-6 text-xs text-ink-soft lg:px-8 print:hidden">
+          Infinity Oikos ·{" "}
+          <a href="mailto:info@infinity-oikos.com" className="underline hover:text-zinc-700">
+            info@infinity-oikos.com
           </a>
           {" · "}
           <a href="/impressum" className="underline hover:text-zinc-700">Impressum</a>

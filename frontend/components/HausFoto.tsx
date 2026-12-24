@@ -33,14 +33,14 @@ function Ortskarte({ id, ort }: { id: string; ort: string }) {
   });
   const [stadt, teil] = ort.split(" · ");
   return (
-    <div className="relative h-full w-full bg-gradient-to-br from-indigo-50 via-slate-50 to-emerald-50">
+    <div className="relative h-full w-full bg-stone">
       <svg viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-        <rect x={10 + zufall() * 50} y={8 + zufall() * 30} width="22" height="14" rx="3" fill="#d1fae5" opacity="0.8" />
-        {strassen.map((d, i) => <path key={`k${i}`} d={d} fill="none" stroke="#c7d2fe" strokeWidth={i < 2 ? 4 : 2.6} strokeLinecap="round" />)}
+        <rect x={10 + zufall() * 50} y={8 + zufall() * 30} width="22" height="14" rx="3" fill="#e2ebe1" opacity="0.8" />
+        {strassen.map((d, i) => <path key={`k${i}`} d={d} fill="none" stroke="#c9c9c4" strokeWidth={i < 2 ? 4 : 2.6} strokeLinecap="round" />)}
         {strassen.map((d, i) => <path key={i} d={d} fill="none" stroke="#fff" strokeWidth={i < 2 ? 3.2 : 1.8} strokeLinecap="round" />)}
         <g transform="translate(50 27)">
-          <ellipse cx="0" cy="9.5" rx="4" ry="1.2" fill="#18181b" opacity="0.12" />
-          <path d="M0 9 C -5 3 -6 0 -6 -2 A 6 6 0 0 1 6 -2 C 6 0 5 3 0 9 Z" fill="#4f46e5" />
+          <ellipse cx="0" cy="9.5" rx="4" ry="1.2" fill="#171717" opacity="0.12" />
+          <path d="M0 9 C -5 3 -6 0 -6 -2 A 6 6 0 0 1 6 -2 C 6 0 5 3 0 9 Z" fill="#171717" />
           <circle cx="0" cy="-2" r="2.2" fill="#fff" />
         </g>
       </svg>
@@ -110,7 +110,7 @@ export function HausFoto({ listingId, className = "", hoehe = "h-36", adresse }:
   return (
     <div ref={ref} className={`relative overflow-hidden rounded-xl bg-zinc-100 ${hoehe} ${className}`}>
       {!bild ? (
-        <div className="h-full w-full animate-pulse bg-gradient-to-r from-zinc-100 via-zinc-50 to-zinc-100" />
+        <div className="h-full w-full animate-pulse bg-stone" />
       ) : bild.art === "keins" || kaputt ? (
         <Ortskarte id={listingId} ort={bild.ort || ortAusAdresse(adresse)} />
       ) : (

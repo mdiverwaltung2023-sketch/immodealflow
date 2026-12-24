@@ -41,7 +41,7 @@ export default async function ProfilePage() {
       </div>
 
       {me.isFoundingMember ? (
-        <div className="flex items-center gap-3 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-white p-4">
+        <div className="flex items-center gap-3 rounded-xl border border-amber-300 bg-white p-4">
           <span className="text-2xl">🏅</span>
           <div>
             <div className="font-semibold text-amber-900">

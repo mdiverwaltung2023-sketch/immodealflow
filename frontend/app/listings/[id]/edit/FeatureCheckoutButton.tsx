@@ -57,7 +57,7 @@ export function FeatureCheckoutButton({
     <div
       className={
         isActive
-          ? "rounded-xl border-2 border-indigo-500 bg-gradient-to-br from-indigo-50 to-violet-50 p-4 shadow-sm"
+          ? "rounded-xl border-2 border-indigo-500 bg-stone p-4 shadow-sm"
           : "rounded-xl border border-zinc-200 bg-white p-4 shadow-sm"
       }
     >

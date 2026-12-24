@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { OffmarketStatsSchema } from "@/lib/api";
 import { z } from "zod";
 
@@ -28,20 +29,18 @@ export default async function OffmarketAkquisePage() {
   const stats = await getStats();
 
   return (
-    <div className="bg-gradient-to-b from-zinc-50 to-white">
+    <div className="bg-canvas">
       {/* Marketing-Nav */}
       <nav className="border-b border-zinc-200 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 lg:px-8">
-          <Link href="/" className="text-base font-semibold text-zinc-900">
-            Infinity Oikos
-          </Link>
+          <a href="https://www.infinityoikos.com" aria-label="Infinity Oikos"><BrandLogo size={26} /></a>
           <div className="flex items-center gap-3 text-sm">
             <Link href="/sign-in" className="text-zinc-600 hover:text-zinc-900">
               Anmelden
             </Link>
             <Link
               href="/sign-up"
-              className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
+              className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white hover:bg-[#2b2b2b]"
             >
               Kostenlos anbieten
             </Link>
@@ -51,13 +50,13 @@ export default async function OffmarketAkquisePage() {
 
       {/* Hero */}
       <section className="mx-auto max-w-5xl px-4 py-16 lg:px-8 lg:py-24">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_2px_rgba(245,158,11,0.6)]" />
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-soft">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-stone0" />
           Offmarket bei Infinity Oikos
         </div>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 lg:text-6xl">
           Verkaufen ohne dass{" "}
-          <span className="text-amber-700">Ihr Nachbar</span>{" "}
+          <span className="text-ink-mute">Ihr Nachbar</span>{" "}
           <br className="hidden lg:block" /> es erfährt.
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-600">
@@ -69,7 +68,7 @@ export default async function OffmarketAkquisePage() {
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/sign-up"
-            className="rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-amber-500/30 transition hover:from-amber-600 hover:to-amber-700"
+            className="rounded-xl bg-ink px-6 py-3 text-base font-semibold text-white shadow-lg transition hover:bg-[#2b2b2b]"
           >
             Kostenlos & unverbindlich anbieten →
           </Link>
@@ -97,7 +96,7 @@ export default async function OffmarketAkquisePage() {
       <section className="border-t border-zinc-200 bg-white">
         <div className="mx-auto max-w-5xl px-4 py-16 lg:px-8">
           <h2 className="text-2xl font-semibold text-zinc-900 lg:text-3xl">
-            So sehen Investoren <span className="text-amber-700">Ihr Objekt</span>.
+            So sehen Investoren <span className="text-ink-mute">Ihr Objekt</span>.
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-zinc-600">
             Lichtstimmung, Bauform und Atmosphäre bleiben erkennbar — Adresse,
@@ -108,7 +107,7 @@ export default async function OffmarketAkquisePage() {
             <DemoCard
               title="MFH · 8 Einheiten"
               location="Hamburg, Eimsbüttel"
-              gradient="from-amber-200 via-orange-300 to-rose-400"
+              gradient="from-zinc-200 via-zinc-300 to-zinc-400"
               tag="Blur · Sharp"
             />
             <DemoCard
@@ -132,7 +131,7 @@ export default async function OffmarketAkquisePage() {
       <section className="border-y border-zinc-200 bg-white">
         <div className="mx-auto max-w-5xl px-4 py-16 lg:px-8">
           <h2 className="text-2xl font-semibold text-zinc-900 lg:text-3xl">
-            So unterscheidet sich <span className="text-amber-700">Offmarket</span>{" "}
+            So unterscheidet sich <span className="text-ink-mute">Offmarket</span>{" "}
             von klassischen Portalen
           </h2>
           <div className="mt-8 overflow-hidden rounded-2xl border border-zinc-200">
@@ -184,10 +183,10 @@ export default async function OffmarketAkquisePage() {
 
       {/* Finanzierungs-USP */}
       <section className="mx-auto max-w-5xl px-4 py-16 lg:px-8">
-        <div className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-10 shadow-sm">
+        <div className="rounded-3xl border border-line bg-white p-10 shadow-sm">
           <div className="grid gap-8 lg:grid-cols-2">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
                 Der entscheidende Unterschied
               </div>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">
@@ -212,11 +211,11 @@ export default async function OffmarketAkquisePage() {
               <div className="mt-2 text-base font-semibold text-zinc-900">
                 Verifizierter Investor · 12 Jahre Erfahrung
               </div>
-              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
-                <div className="text-[11px] font-semibold uppercase text-amber-700">
+              <div className="mt-4 rounded-xl border border-line bg-stone p-3">
+                <div className="text-[11px] font-semibold uppercase text-ink-soft">
                   Finanzierungsstärke
                 </div>
-                <div className="mt-1 text-2xl font-semibold text-amber-900">
+                <div className="mt-1 text-2xl font-semibold text-ink">
                   bis 4,8 Mio €
                 </div>
                 <div className="mt-1 flex gap-1 flex-wrap">
@@ -288,7 +287,7 @@ export default async function OffmarketAkquisePage() {
         </p>
         <Link
           href="/sign-up"
-          className="mt-8 inline-block rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 px-8 py-4 text-lg font-semibold text-white shadow-lg shadow-amber-500/30 transition hover:from-amber-600 hover:to-amber-700"
+          className="mt-8 inline-block rounded-xl bg-ink px-8 py-4 text-lg font-semibold text-white shadow-lg transition hover:bg-[#2b2b2b]"
         >
           Kostenlos & anonym anbieten →
         </Link>
@@ -299,8 +298,8 @@ export default async function OffmarketAkquisePage() {
 
       <footer className="border-t border-zinc-200 bg-white px-4 py-6 text-center text-xs text-zinc-500 lg:px-8">
         Infinity Oikos · Offmarket-Bereich ·{" "}
-        <a href="mailto:info@infinityoikos.com" className="underline">
-          info@infinityoikos.com
+        <a href="mailto:info@infinity-oikos.com" className="underline">
+          info@infinity-oikos.com
         </a>
       </footer>
     </div>
@@ -334,7 +333,7 @@ function Row({
     <tr className="border-t border-zinc-100">
       <td className="px-4 py-3 font-semibold text-zinc-700">{k}</td>
       <td className="px-4 py-3 text-zinc-500">{scout}</td>
-      <td className={`px-4 py-3 ${highlight ? "font-semibold text-amber-700" : "text-zinc-900"}`}>
+      <td className={`px-4 py-3 ${highlight ? "font-semibold text-ink" : "text-zinc-900"}`}>
         {off}
       </td>
     </tr>
@@ -344,7 +343,7 @@ function Row({
 function Step({ n, t, d }: { n: number; t: string; d: string }) {
   return (
     <div>
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-base font-semibold text-amber-800">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-stone text-base font-semibold text-ink-soft">
         {n}
       </div>
       <h3 className="mt-3 text-lg font-semibold text-zinc-900">{t}</h3>
@@ -398,10 +397,10 @@ function DemoCard({
             fill="rgba(60,40,30,0.55)"
           />
         </svg>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-amber-900/15 via-transparent to-zinc-900/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-zinc-900/15 via-transparent to-zinc-900/15" />
         <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-zinc-900/60 px-2.5 py-1 backdrop-blur-sm">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_4px_1px_rgba(251,191,36,0.8)]" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-200">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
             Offmarket
           </span>
         </div>

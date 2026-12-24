@@ -182,7 +182,7 @@ export function OffmarketInvestorCard({
           className={
             match.alreadyInvited
               ? "mt-4 w-full rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-500"
-              : "mt-4 w-full rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-amber-600 hover:to-amber-700 disabled:opacity-50"
+              : "mt-4 w-full rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2b2b2b] disabled:opacity-50"
           }
         >
           {match.alreadyInvited

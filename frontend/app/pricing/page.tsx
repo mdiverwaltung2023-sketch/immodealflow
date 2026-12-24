@@ -3,7 +3,7 @@ import { BillingStateSchema } from "@/lib/api";
 import { apiGet, requireOnboardedUser } from "@/lib/api-server";
 import { PricingTable } from "./IntervalToggle";
 
-type Search = { billing?: string };
+type Search = { billing?: string; laufzeit?: string };
 
 export default async function PricingPage({ searchParams }: { searchParams?: Search }) {
   await requireOnboardedUser();
@@ -18,7 +18,7 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
   const justCancelled = searchParams?.billing === "cancelled";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {/* Banner nach Stripe-Redirect */}
       {justSucceeded ? (
         <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-5 text-emerald-900 shadow-sm">
@@ -45,30 +45,24 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
         </div>
       ) : null}
 
-      {/* Hero */}
-      <div className="space-y-3 text-center">
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
-          Mitgliedschaft
+      <header className="grid gap-x-10 gap-y-5 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div>
+          <p className="eyebrow flex items-center gap-3">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+            Investor Club
+          </p>
+          <h1 className="mt-4 text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">
+            Ein Club. Zwei&nbsp;Laufzeiten.
+          </h1>
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">
-          Werde Mitglied im Investor Club.
-        </h1>
-        <p className="mx-auto max-w-2xl text-sm text-zinc-600">
-          Off-Market-Deals, KI-gestützte Bietlimits und ein verifizierter Kreis
-          von Käufern, Verkäufern und Vermietern. Verkäufer und Vermieter
-          inserieren bei uns kostenlos — wir monetarisieren ausschließlich
-          die Investorenseite.
-        </p>
-        <div className="text-xs text-zinc-500">
-          Aktueller Plan:{" "}
-          <span className="font-semibold text-zinc-800">{billing.plan}</span>
-          {billing.planValidUntil ? (
-            <>
-              {" "}· gültig bis {new Date(billing.planValidUntil).toLocaleDateString("de-DE")}
-            </>
-          ) : null}
+        <div className="text-[0.9375rem] text-ink-soft lg:pb-1">
+          <p>Off-Market-Inserate, KI-Bietlimit und dein Profil als Investor. Verkäufer und Vermieter inserieren kostenlos.</p>
+          <p className="mt-2 text-[0.8125rem]">
+            Dein Tarif: <span className="font-semibold text-ink">{billing.plan === "FREE" ? "Beobachter" : billing.plan === "INVESTOR_PRO" ? "Investor Club" : "Verkäufer Pro"}</span>
+            {billing.planValidUntil ? <> · gültig bis {new Date(billing.planValidUntil).toLocaleDateString("de-DE")}</> : null}
+          </p>
         </div>
-      </div>
+      </header>
 
       {!billing.stripeReady ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
@@ -86,21 +80,20 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
       ) : null}
 
       {/* Plans */}
-      <PricingTable currentPlan={billing.plan} stripeReady={billing.stripeReady} />
+      <PricingTable currentPlan={billing.plan} stripeReady={billing.stripeReady} start={searchParams?.laufzeit === "jaehrlich" ? "yearly" : "monthly"} />
 
       {/* FAQ-Block */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-zinc-900">Häufige Fragen</h2>
-        <dl className="mt-4 space-y-4 text-sm">
+      <div className="border-t border-line pt-10">
+        <h2 className="text-2xl text-ink">Häufige Fragen</h2>
+        <dl className="mt-8 grid gap-x-12 gap-y-8 text-[0.9375rem] md:grid-cols-2">
           <div>
             <dt className="font-semibold text-zinc-800">
               Was bringt mir Off-Market-Zugang konkret?
             </dt>
             <dd className="mt-1 text-zinc-600">
-              Off-Market-Inserate werden 4–7 Tage vor allen anderen für Investor-Club-
-              Mitglieder freigeschaltet. Du siehst Deals, bevor sie in den klassischen
-              Portalen erscheinen — das ist genau das Fenster, in dem die besten Preise
-              gemacht werden.
+              Verkäufer können ihr Objekt diskret anbieten, ohne die Adresse zu zeigen.
+              Als Mitglied filterst du gezielt nach diesen Inseraten und fragst direkt
+              beim Verkäufer an.
             </dd>
           </div>
           <div>
@@ -129,9 +122,9 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
               Was bedeutet „Verifiziert-Badge"?
             </dt>
             <dd className="mt-1 text-zinc-600">
-              Investor-Club-Mitglieder durchlaufen einmalig einen KYC- und
-              Bonitäts-Check. Verkäufer sehen das Badge an deinem Profil und nehmen
-              Anfragen mit Badge deutlich häufiger an.
+              Das Badge kennzeichnet Mitglieder des Investor Club. Bonität, Trackrecord und
+              Finanzierungsstatus hinterlegst du in deinem Profil, Verkäufer sehen beides
+              zusammen bei deiner Anfrage.
             </dd>
           </div>
           <div>

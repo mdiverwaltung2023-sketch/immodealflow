@@ -2,20 +2,20 @@
 // Reine Präsentationskomponenten (Server-Components, kein State).
 
 const C = {
-  emerald: "#059669",
-  emeraldL: "#a7f3d0",
-  amber: "#f59e0b",
-  amberL: "#fde68a",
-  rose: "#e11d48",
-  roseL: "#fecdd3",
-  teal: "#0d9488",
-  indigo: "#6366f1",
-  zinc200: "#e4e4e7",
-  zinc300: "#d4d4d8",
-  zinc400: "#a1a1aa",
-  zinc500: "#71717a",
-  zinc700: "#3f3f46",
-  zinc900: "#18181b"
+  emerald: "#3a6a45",
+  emeraldL: "#c8d8c8",
+  amber: "#a5802f",
+  amberL: "#e6d6ad",
+  rose: "#a1260d",
+  roseL: "#eac6bb",
+  teal: "#3f3f3c",
+  indigo: "#3f3f3c",
+  zinc200: "#dededa",
+  zinc300: "#c9c9c4",
+  zinc400: "#858580",
+  zinc500: "#686864",
+  zinc700: "#3f3f3c",
+  zinc900: "#171717"
 };
 
 export function lightColor(score: number): string {

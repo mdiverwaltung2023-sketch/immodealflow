@@ -21,8 +21,8 @@ import { FinanceCalculator } from "./FinanceCalculator";
 // Reine Server-Komponente: Map-Props sind erlaubt (kein Client-Boundary).
 // =====================================================================
 
-const INK = "#0e1525";
-const ACCENT = "#0f766e";
+const INK = "#171717";
+const ACCENT = "#171717";
 
 export type ExposeListingView = {
   title: string;
@@ -205,7 +205,7 @@ export function ExposeBody({ data }: { data: ExposeViewData }) {
           .break-before-page { break-before: page; }
           #print-footer {
             display: block; position: fixed; bottom: 4px; left: 0; right: 0;
-            text-align: center; font-size: 8px; color: #a1a1aa;
+            text-align: center; font-size: 8px; color: #858580;
           }
         }
         #expose { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -223,7 +223,7 @@ export function ExposeBody({ data }: { data: ExposeViewData }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover.url} alt={cover.alt ?? l.title} className="h-full w-full object-cover" />
             ) : (
-              <div className="h-full w-full bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700" />
+              <div className="h-full w-full bg-night" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/45" />
           </div>
@@ -306,7 +306,7 @@ export function ExposeBody({ data }: { data: ExposeViewData }) {
 
           {expose ? (
             <Section eyebrow="Investment-These" title={expose.headline || "Warum dieses Objekt"}>
-              <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white p-6">
+              <div className="rounded-2xl border border-teal-100 bg-white p-6">
                 <div className="space-y-3 text-[15px] leading-relaxed text-zinc-800">
                   {thesisParas.map((p, i) => (
                     <p key={i}>{p}</p>

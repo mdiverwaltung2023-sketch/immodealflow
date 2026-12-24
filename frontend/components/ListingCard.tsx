@@ -92,7 +92,7 @@ export function ListingCard({ listing, compact = false }: Props) {
         )}
 
         {/* Subtiler Gradient unten */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent" />
+        {cover ? <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent" /> : null}
       </Link>
 
       {/* Carousel-Pfeile */}
@@ -141,7 +141,7 @@ export function ListingCard({ listing, compact = false }: Props) {
       <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 max-w-[80%]">
         {/* Premium ist die wichtigste Auszeichnung — kommt immer zuerst */}
         {listing.featured ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-gradient-to-br from-indigo-600 to-violet-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow">
+          <span className="inline-flex items-center gap-1 rounded-md bg-night px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" />
             </svg>
@@ -200,8 +200,8 @@ export function ListingCard({ listing, compact = false }: Props) {
           width="18"
           height="18"
           viewBox="0 0 24 24"
-          fill={saved ? "#e11d48" : "none"}
-          stroke={saved ? "#e11d48" : "currentColor"}
+          fill={saved ? "#a1260d" : "none"}
+          stroke={saved ? "#a1260d" : "currentColor"}
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"

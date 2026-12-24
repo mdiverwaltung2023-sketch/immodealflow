@@ -55,7 +55,7 @@ export function InviteResponseForm({ inviteId }: { inviteId: string }) {
           type="button"
           disabled={busy}
           onClick={() => respond("ACCEPT")}
-          className="flex-1 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
+          className="flex-1 rounded-lg bg-night px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
         >
           ✓ Interesse bestätigen
         </button>

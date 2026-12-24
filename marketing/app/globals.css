@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Infinity Oikos — Design Tokens
+   One source of truth for colour, type, spacing, radius and motion.
+   ========================================================================== */
+@theme {
+  /* Colour */
+  --color-canvas: #f7f7f5;      /* main background */
+  --color-stone: #efefed;       /* secondary background */
+  --color-paper: #ffffff;       /* pure white */
+  --color-ink: #171717;         /* primary text / primary button */
+  --color-ink-soft: #686864;    /* secondary text — darkened from #73736F to pass WCAG AA (5.2:1 on canvas, 4.9:1 on stone) */
+  --color-ink-mute: #858580;    /* muted — large text & decoration only */
+  --color-line: #dededa;        /* borders, dividers */
+  --color-line-strong: #c9c9c4;
+  --color-night: #171717;       /* dark sections */
+  --color-night-soft: #a3a39e;  /* secondary text on dark (7:1) */
+
+  /* Typography */
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --text-display: clamp(2.75rem, 1.35rem + 5.4vw, 6rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.045em;
+  --text-h2: clamp(2.125rem, 1.45rem + 2.6vw, 3.5rem);
+  --text-h2--line-height: 1.04;
+  --text-h2--letter-spacing: -0.035em;
+  /* Section headings (all non-hero h2s incl. closing CTAs): 28px mobile · ~32px tablet (fluid below 1200px)
+     · exactly 46px desktop ≥ 1200px (set in the desktop media query below).
+     See docs/typography-system.md. Hero headlines keep their own display sizes. */
+  --text-section: clamp(1.75rem, 1.35rem + 1.3vw, 2.75rem);
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.035em;
+  /* Card / panel headings: 20px mobile · ~25px @1440 · max 26px */
+  --text-h3: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.02em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-lead--line-height: 1.55;
+  --text-body: clamp(0.9375rem, 0.91rem + 0.12vw, 1.0625rem);
+  --text-body--line-height: 1.65;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.12em;
+
+  /* Radius — restrained, mostly rectangular */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Motion */
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-micro: 200ms;
+  --duration-base: 400ms;
+  --duration-reveal: 700ms;
+  --duration-hero: 1100ms;
+
+  /* Layout */
+  --container-site: 90rem; /* 1440px */
+}
+
+/* Section rhythm & gutters (8px scale) — see docs/spacing-system.md
+   --section-gap: total visible space between the content of two adjacent sections.
+   --section-y:   half of it; `.section` applies it top and bottom, so two adjacent
+                  sections add up to exactly one gap (never 2 × gap).
+   Sections next to a hero, a banner without top padding or the footer use
+   var(--section-gap) / calc(var(--section-gap) - …) explicitly. */
+:root {
+  --gutter: 1.25rem;          /* 20px mobile */
+  --section-gap: 3.5rem;      /* 56px mobile */
+  --section-y: calc(var(--section-gap) / 2);
+  --label-gap: 0.75rem;       /* section label → headline: 12px mobile */
+  --heading-gap: 1.5rem;      /* heading group → main content: 24px mobile */
+  --header-h: 4.5rem;
+}
+@media (min-width: 768px) {
+  /* tablet: 72 / 16 / 32px */
+  :root { --gutter: 2.25rem; --section-gap: 4.5rem; --label-gap: 1rem; --heading-gap: 2rem; }
+}
+@media (min-width: 1200px) {
+  /* desktop: 96 / 20 / 40px */
+  :root { --gutter: 4.5rem; --section-gap: 6rem; --label-gap: 1.25rem; --heading-gap: 2.5rem; --header-h: 5rem; }
+}
+@media (min-width: 1200px) {
+  /* desktop section headings & closing CTA headlines: 46px (approved Dec 2026) */
+  :root { --text-section: 2.875rem; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "ss01", "cv11";
+  }
+  /* Long German compounds: hyphenate instead of overflowing */
+  h1, h2, h3, h4, p, li, dd, label {
+    overflow-wrap: break-word;
+    hyphens: auto;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+    hyphenate-limit-chars: 12 5 5; /* only break long compounds */
+  }
+  h1, h2, h3 { hyphens: manual; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-ink); color: var(--color-paper); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: var(--radius-xs);
+  }
+  .on-dark :focus-visible { outline-color: var(--color-paper); }
+
+  input, select, textarea, button { font: inherit; color: inherit; }
+}
+
+@layer components {
+  .container-site {
+    width: 100%;
+    max-width: var(--container-site);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section { padding-block: var(--section-y); }
+
+  .eyebrow {
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    letter-spacing: var(--text-label--letter-spacing);
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+  }
+
+  /* Animated underline for nav & text links */
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size var(--duration-base) var(--ease-premium);
+  }
+  .link-underline:hover, .link-underline[aria-current="page"] { background-size: 100% 1px; }
+
+  /* Form controls */
+  .field-label {
+    display: block;
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.5rem;
+  }
+  .field {
+    width: 100%;
+    height: 3rem;
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-xs);
+    padding-inline: 0.875rem;
+    font-size: 0.9375rem;
+    transition: border-color var(--duration-micro) var(--ease-premium);
+    appearance: none;
+  }
+  .field:hover { border-color: var(--color-line-strong); }
+  .field:focus-visible { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+  select.field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23171717' stroke-width='1.5'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    padding-right: 2.25rem;
+  }
+  textarea.field { height: auto; min-height: 9rem; padding-block: 0.75rem; resize: vertical; }
+  .field[aria-invalid="true"] { border-color: #a1260d; }
+}
+
+/* --------------------------------------------------------------------------
+   Hero entrance sequence (homepage only). CSS keyframes keep it SSR-safe:
+   no JS needed, no hydration impact, plays exactly once per page load.
+   `backwards` fill = hidden only during the delay, so hover transforms work
+   afterwards and the settled state is the untouched original styling.
+   -------------------------------------------------------------------------- */
+@keyframes io-hero-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes io-hero-in-x {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@layer components {
+  .hero-enter {
+    animation: io-hero-up 800ms var(--ease-premium) var(--d, 0ms) backwards;
+  }
+  .hero-enter-x {
+    animation: io-hero-in-x 800ms var(--ease-premium) var(--d, 0ms) backwards;
+  }
+  /* Underline grows from the left on hover, retracts to the right on leave */
+  .link-underline-swipe {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+    background-repeat: no-repeat;
+    transition: background-size 300ms var(--ease-premium);
+  }
+  .link-underline-swipe:hover,
+  .link-underline-swipe:focus-visible {
+    background-size: 100% 1px;
+    background-position: 0% 100%;
+  }
+}
+
+/* Reduced motion: keep everything visible and static */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hero-enter, .hero-enter-x { animation: none !important; }
+}

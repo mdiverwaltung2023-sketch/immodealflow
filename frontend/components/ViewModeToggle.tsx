@@ -64,7 +64,7 @@ export function ViewModeToggle({ userRole }: { userRole: UserRoleT }) {
     <div
       role="tablist"
       aria-label="Sicht wechseln"
-      className="hidden md:inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1 text-xs"
+      className="grid grid-cols-4 border border-line bg-stone p-[3px] text-[0.8125rem] lg:inline-grid"
     >
       {allowed.map((opt) => {
         const active = hydrated && mode === opt;
@@ -77,8 +77,8 @@ export function ViewModeToggle({ userRole }: { userRole: UserRoleT }) {
             onClick={() => pick(opt)}
             className={
               active
-                ? "rounded-full bg-white px-3 py-1 font-semibold text-indigo-700 shadow-sm"
-                : "rounded-full px-3 py-1 text-zinc-600 hover:text-zinc-900"
+                ? "h-9 bg-ink px-2 font-semibold text-white sm:px-4 lg:h-8"
+                : "h-9 px-2 font-medium text-ink-soft transition-colors hover:text-ink sm:px-4 lg:h-8"
             }
           >
             {VIEW_MODE_LABELS[opt]}

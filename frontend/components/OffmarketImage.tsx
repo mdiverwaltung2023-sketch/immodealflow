@@ -79,7 +79,7 @@ export function OffmarketImage({
       {/* Goldsiegel-Wasserzeichen */}
       {showWatermark && (
         <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-zinc-900/60 px-2.5 py-1 backdrop-blur-sm">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_4px_1px_rgba(251,191,36,0.8)]" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-200">
             Offmarket
           </span>

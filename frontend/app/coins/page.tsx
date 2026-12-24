@@ -58,7 +58,7 @@ export default async function CoinsPage() {
 
 function BalanceBadge({ view }: { view: CoinsViewT }) {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 px-5 py-3 text-white shadow-sm">
+    <div className="rounded-2xl bg-ink px-5 py-3 text-white shadow-sm">
       <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-100">
         Aktueller Stand
       </div>

@@ -50,7 +50,7 @@ export function CheckoutButton({ plan, interval, label, variant = "primary", dis
       <button
         type="button"
         disabled
-        className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm font-semibold text-zinc-400"
+        className="h-12 w-full border border-white/25 px-5 text-sm font-semibold text-night-soft"
       >
         {disabledReason}
       </button>
@@ -59,7 +59,7 @@ export function CheckoutButton({ plan, interval, label, variant = "primary", dis
 
   const cls =
     variant === "primary"
-      ? "w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
+      ? "h-12 w-full bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-stone disabled:opacity-50"
       : "w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-50";
 
   return (
@@ -67,7 +67,7 @@ export function CheckoutButton({ plan, interval, label, variant = "primary", dis
       <button type="button" onClick={start} disabled={busy} className={cls}>
         {busy ? "Weiterleitung…" : label}
       </button>
-      {err ? <div className="text-xs text-rose-600">{err}</div> : null}
+      {err ? <div className="text-xs text-rose-300">{err}</div> : null}
     </div>
   );
 }
