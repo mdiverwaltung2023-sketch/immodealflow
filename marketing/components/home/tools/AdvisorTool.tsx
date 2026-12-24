@@ -74,7 +74,7 @@ export function AdvisorTool() {
         {select("erfahrung")}
         <TextField id={`${p}-wert`} name="wert" label="Geschätzter Wert (€, optional)" type="number" inputMode="numeric" placeholder="450.000" error={errors.wert} />
         <div className="flex flex-col justify-end">
-          <SubmitButton loading={loading} loadingLabel="KI wertet aus …" className="w-full">Empfehlung anzeigen</SubmitButton>
+          <SubmitButton loading={loading} loadingLabel="KI wertet aus, ca. 20 Sek. …" className="w-full">Empfehlung anzeigen</SubmitButton>
         </div>
       </form>
 

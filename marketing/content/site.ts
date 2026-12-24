@@ -26,9 +26,9 @@ export const company = {
   country: "Deutschland",
   managingDirector: "Marco Dahm",
   register: "Amtsgericht Krefeld, HRB 18591",
-  /** Einzige zustellbare Adresse: infinityoikos.com (ohne Bindestrich) hat keinen Mailserver. */
-  emailContact: "info@infinity-oikos.com",
-  emailLegal: "info@infinity-oikos.com",
+  /** Vorläufig (Marco, 24.12.2026), bis die Adresse info@infinity-oikos.com funktioniert. */
+  emailContact: "mdbaukonzept@gmail.com",
+  emailLegal: "mdbaukonzept@gmail.com",
 };
 
 export const pricing = {

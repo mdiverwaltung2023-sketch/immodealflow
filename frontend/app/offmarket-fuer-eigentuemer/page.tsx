@@ -302,8 +302,8 @@ export default async function OffmarketAkquisePage() {
 
       <footer className="border-t border-zinc-200 bg-white px-4 py-6 text-center text-xs text-zinc-500 lg:px-8">
         Infinity Oikos · Offmarket-Bereich ·{" "}
-        <a href="mailto:info@infinity-oikos.com" className="underline">
-          info@infinity-oikos.com
+        <a href="mailto:mdbaukonzept@gmail.com" className="underline">
+          mdbaukonzept@gmail.com
         </a>
       </footer>
     </div>

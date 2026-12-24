@@ -272,7 +272,7 @@ export function MarketingFooter() {
           <Link href="/mieten" className="hover:text-indigo-700">
             Für Mieter
           </Link>
-          <a href="mailto:info@infinity-oikos.com" className="hover:text-indigo-700">
+          <a href="mailto:mdbaukonzept@gmail.com" className="hover:text-indigo-700">
             Kontakt
           </a>
           <Link href="/impressum" className="hover:text-indigo-700">

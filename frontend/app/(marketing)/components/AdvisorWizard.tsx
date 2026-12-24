@@ -655,8 +655,8 @@ function LeadFormModal({
                 Ich willige ein, dass meine Daten zur Kontaktaufnahme bezüglich
                 der Immobilien-Vermarktung verwendet werden. Widerrufbar
                 jederzeit per Mail an{" "}
-                <a href="mailto:info@infinity-oikos.com" className="underline">
-                  info@infinity-oikos.com
+                <a href="mailto:mdbaukonzept@gmail.com" className="underline">
+                  mdbaukonzept@gmail.com
                 </a>
                 .
               </span>

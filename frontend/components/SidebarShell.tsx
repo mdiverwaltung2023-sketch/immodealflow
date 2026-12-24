@@ -28,8 +28,8 @@ export async function SidebarShell({ children }: { children: ReactNode }) {
         </main>
         <footer className="border-t border-line px-4 py-6 text-xs text-ink-soft lg:px-8 print:hidden">
           Infinity Oikos ·{" "}
-          <a href="mailto:info@infinity-oikos.com" className="underline hover:text-zinc-700">
-            info@infinity-oikos.com
+          <a href="mailto:mdbaukonzept@gmail.com" className="underline hover:text-zinc-700">
+            mdbaukonzept@gmail.com
           </a>
           {" · "}
           <a href="/impressum" className="underline hover:text-zinc-700">Impressum</a>

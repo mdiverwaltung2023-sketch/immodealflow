@@ -37,7 +37,7 @@ export function DiscoveryTabs() {
 
   return (
     <div className="border border-line bg-paper">
-      <div role="tablist" aria-label="Werkzeuge" className="flex overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label="Werkzeuge" className="flex overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t, i) => (
           <button
             key={t.key}

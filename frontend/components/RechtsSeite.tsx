@@ -12,7 +12,7 @@ export const ANBIETER = {
   ort: "47798 Krefeld",
   land: "Deutschland",
   vertreten: "Marco Dahm (Geschäftsführer)",
-  email: "info@infinity-oikos.com",
+  email: "mdbaukonzept@gmail.com",
   register: "Amtsgericht Krefeld, HRB 18591"
 };
 

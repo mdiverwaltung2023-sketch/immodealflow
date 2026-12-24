@@ -57,7 +57,7 @@ async function refine(input: AdvisorInput, out: AdvisorOutput, signal?: AbortSig
         heuristicScores: { selbst: out.scores.SELBST, makler: out.scores.MAKLER },
         heuristicRecommendation: out.recommendation,
       }),
-      signal: AbortSignal.any([AbortSignal.timeout(14_000), ...(signal ? [signal] : [])]),
+      signal: AbortSignal.any([AbortSignal.timeout(40_000), ...(signal ? [signal] : [])]),
     });
     if (!res.ok) return null;
     const j = (await res.json()) as Partial<Refined>;
