@@ -82,7 +82,7 @@ export default async function OffmarketAkquisePage() {
 
         <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat n={stats.investorCount} label="Investoren im Pool" />
-          <Stat n={stats.preApprovedCount} label="Mit Bankenzusage" />
+          <Stat n={stats.preApprovedCount} label="Mit Bankenzusage (Selbstauskunft)" />
           <Stat
             n={Math.round(stats.totalTicketSumEUR / 1_000_000)}
             label="Mio € Investitionsvolumen"
@@ -190,19 +190,23 @@ export default async function OffmarketAkquisePage() {
                 Der entscheidende Unterschied
               </div>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">
-                Sie sehen, wer wirklich finanzieren kann.
+                Sie sehen, wie ein Investor finanzieren will.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-zinc-700">
-                Jeder Investor in unserem Pool zeigt: Eigenkapital,
-                Finanzierungs-Vorabprüfung, Ticket-Range und bisherige Deals.
+                Investoren in unserem Pool können in ihrem Profil angeben: Eigenkapital,
+                Bankenzusage, Ticket-Range und bisherige Deals.
                 <strong> Bevor Sie sich offenbaren.</strong>
               </p>
               <ul className="mt-6 space-y-2 text-sm">
-                <Check>Schufa / Bankenzusage als Badge</Check>
+                <Check>Bankenzusage laut Selbstauskunft</Check>
                 <Check>Trackrecord mit bisherigen Abschlüssen</Check>
-                <Check>Max. Investitionsvolumen kalkuliert</Check>
+                <Check>Max. Investitionsvolumen, aus den Angaben berechnet</Check>
                 <Check>Asset- und Regions-Präferenzen sichtbar</Check>
               </ul>
+              <p className="mt-4 text-xs leading-relaxed text-zinc-500">
+                Alle Angaben stammen von den Investoren selbst und werden von uns nicht geprüft.
+                Nachweise lassen Sie sich vor einer Zusage direkt zeigen.
+              </p>
             </div>
             <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-inner">
               <div className="text-[11px] uppercase tracking-wider text-zinc-500">
@@ -220,7 +224,7 @@ export default async function OffmarketAkquisePage() {
                 </div>
                 <div className="mt-1 flex gap-1 flex-wrap">
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                    ✓ Finanzierung vorab geprüft
+                    Bankenzusage laut Selbstauskunft
                   </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[11px] ring-1 ring-zinc-200">
                     Sparkasse Berlin, gültig 2026

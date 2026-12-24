@@ -25,6 +25,41 @@ const clerk = (() => {
 })();
 
 /**
+ * Beim Wechsel der Clerk-Umgebung bekommt jeder Nutzer eine neue Clerk-ID. Das alte
+ * Oikos-Konto wird genau dann uebernommen, wenn
+ *  - die Haupt-E-Mail des neuen Logins bei Clerk BESTAETIGT ist,
+ *  - es in der Datenbank genau EIN Konto mit dieser E-Mail gibt und
+ *  - dessen alte Clerk-ID in der aktuellen Umgebung nicht mehr existiert (404).
+ * In allen anderen Faellen: null, dann entsteht wie bisher ein neues Konto.
+ */
+async function umgezogenesKonto(clerkUser: {
+  id: string;
+  primaryEmailAddressId: string | null;
+  emailAddresses: { id: string; emailAddress: string; verification: { status: string } | null }[];
+}) {
+  if (!clerk) return null;
+  const haupt = clerkUser.emailAddresses.find((e) => e.id === clerkUser.primaryEmailAddressId);
+  if (!haupt || haupt.verification?.status !== "verified") return null;
+  const treffer = await prisma.user.findMany({
+    where: { email: { equals: haupt.emailAddress, mode: "insensitive" } },
+    select: { id: true, clerkId: true },
+    take: 2
+  });
+  if (treffer.length !== 1) {
+    if (treffer.length > 1) console.warn("Clerk-Umzug: mehrere Oikos-Konten mit derselben E-Mail, keine automatische Verknuepfung");
+    return null;
+  }
+  if (treffer[0].clerkId === clerkUser.id) return treffer[0]; // parallele Anfrage war schneller
+  try {
+    await clerk.users.getUser(treffer[0].clerkId);
+    return null; // altes Login gibt es noch: kein Umzugsfall
+  } catch (e) {
+    if ((e as { status?: number })?.status === 404) return treffer[0];
+    throw e;
+  }
+}
+
+/**
  * Express-Middleware. Verifiziert das Bearer-Token im Authorization-Header,
  * legt den User in unserer DB an (Just-in-Time-Provisioning) wenn nötig
  * und hängt `req.userId` + `req.clerkUserId` an das Request-Objekt.
@@ -63,6 +98,15 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       const clerkUser = await clerk.users.getUser(clerkUserId);
       const email = clerkUser.emailAddresses[0]?.emailAddress ?? "";
       const name = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") || null;
+      // Umzug auf die Clerk-Produktionsumgebung: neue Clerk-ID, gleiches Oikos-Konto.
+      const bestehend = await umgezogenesKonto(clerkUser);
+      if (bestehend) {
+        user = await prisma.user.update({ where: { id: bestehend.id }, data: { clerkId: clerkUserId } });
+        console.log(`Clerk-Umzug: Oikos-Konto ${user.id} mit neuer Clerk-ID verknuepft`);
+        req.userId = user.id;
+        req.clerkUserId = clerkUserId;
+        return next();
+      }
       // Oikos Investor Club: im Gruendungsfenster wird jeder neue User automatisch
       // Gruendungsmitglied (fortlaufende Nummer). Abschaltbar via FOUNDING_MEMBER_OPEN=false.
       const foundingOpen = (process.env.FOUNDING_MEMBER_OPEN ?? "true") !== "false";

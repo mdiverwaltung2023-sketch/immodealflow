@@ -120,7 +120,7 @@ export function OffmarketInvestorCard({
         <div className="mt-2 flex flex-wrap gap-1.5">
           {profile.financingPreApproved ? (
             <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-              ✓ Finanzierung vorab geprüft
+              Bankenzusage laut Selbstauskunft
             </span>
           ) : (
             <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600">

@@ -79,7 +79,7 @@ export default async function OffmarketHubPage() {
             value={stats.investorCount.toString()}
           />
           <Stat
-            label="Mit Finanzierungs-Vorabprüfung"
+            label="Mit Bankenzusage (Selbstauskunft)"
             value={stats.preApprovedCount.toString()}
           />
           <Stat

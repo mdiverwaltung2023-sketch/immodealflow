@@ -1,1 +1,1 @@
-Oikos: Verifiziert-Badge heisst jetzt Investor-Club-Badge (Website, App, API). Aussagen zu gepruefter Identitaet, Bonitaet oder Finanzierung durch zutreffende Angaben ersetzt.
+Oikos: Finanzierungsangaben im Offmarket als Selbstauskunft gekennzeichnet. Clerk-Umzug vorbereitet: bestehende Konten werden beim ersten Login in der Produktionsumgebung ueber die bestaetigte E-Mail wieder verknuepft.

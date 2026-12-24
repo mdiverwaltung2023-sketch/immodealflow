@@ -1,4 +1,3 @@
-backend/src/index.ts
+backend/src/lib/auth.ts
 frontend/app
 frontend/components
-marketing

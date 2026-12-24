@@ -86,7 +86,7 @@ export function InquiryRow({
             </span>
             {profile?.financingPreApproved ? (
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">
-                Finanzierung vorab bestätigt
+                Bankenzusage laut Selbstauskunft
               </span>
             ) : null}
             {profile?.visibility ? (
