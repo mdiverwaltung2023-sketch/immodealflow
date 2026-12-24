@@ -21,16 +21,18 @@ export const clerkAppearance = {
 /** Zusätzlich auf den Anmeldeseiten: das Formular steht frei, ohne eigene Karte. */
 export const authElements = {
   rootBox: { width: "100%" },
-  cardBox: { width: "100%", boxShadow: "none", border: "0", borderRadius: "0" },
-  card: { padding: "0", boxShadow: "none", border: "0", background: "transparent", gap: "1.5rem" },
+  // overflow/padding: Clerk schneidet sonst links und rechts die Rahmen der Felder ab
+  cardBox: { width: "100%", boxShadow: "none", border: "0", borderRadius: "0", overflow: "visible" },
+  card: { padding: "0 2px", boxShadow: "none", border: "0", background: "transparent", gap: "1.5rem", overflow: "visible" },
+  main: { overflow: "visible" },
   header: { display: "none" },
   footer: { background: "transparent", paddingTop: "1.25rem" },
   footerAction: { padding: "0", justifyContent: "flex-start" },
   footerActionLink: { color: "#b0452a", fontWeight: "600" },
   formFieldLabel: { fontSize: "0.8125rem", fontWeight: "500" },
   formFieldInput: { height: "2.75rem", border: "1px solid #e6dbcf", boxShadow: "none", fontSize: "0.9375rem" },
-  formButtonPrimary: { height: "2.75rem", fontWeight: "600", boxShadow: "none", backgroundImage: "none", border: "0" },
-  socialButtonsBlockButton: { height: "2.75rem", border: "1px solid #e6dbcf", boxShadow: "none" },
+  formButtonPrimary: { height: "2.75rem", fontWeight: "600", boxShadow: "none", backgroundImage: "none", border: "0", "&::after": { display: "none" } },
+  socialButtonsBlockButton: { height: "2.75rem", border: "1px solid #d0c1b2", boxShadow: "none", color: "#241a16", fontWeight: "600" },
   dividerLine: { background: "#e6dbcf" }
 };
 
