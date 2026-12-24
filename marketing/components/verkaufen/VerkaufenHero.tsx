@@ -53,7 +53,7 @@ export function VerkaufenHero() {
         <div className="grid gap-y-4 lg:grid-cols-[minmax(0,60fr)_minmax(0,40fr)] lg:items-end lg:gap-x-12 xl:gap-x-16">
           <div>
             <motion.p variants={fadeUp(7, 0.32, t.label)} className="eyebrow mb-3 flex items-center gap-3">
-              <span aria-hidden className="size-1.5 rounded-full bg-ink" />
+              <span aria-hidden className="size-1.5 rounded-full bg-brand" />
               {copy.eyebrow}
             </motion.p>
             <RevealHeadline

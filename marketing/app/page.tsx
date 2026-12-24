@@ -1,4 +1,5 @@
 import { HomeHero } from "@/components/home/HomeHero";
+import { AppTour } from "@/components/home/AppTour";
 import { Intro } from "@/components/home/Intro";
 import { DiscoveryTabs } from "@/components/home/DiscoveryTabs";
 import { Audiences } from "@/components/home/Audiences";
@@ -18,6 +19,7 @@ export default function HomePage() {
   return (
     <>
       <HomeHero />
+      <AppTour />
       <Intro />
 
       {/* 02 — Werkzeuge */}

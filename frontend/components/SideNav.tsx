@@ -416,7 +416,7 @@ export function NavInhalt({ userRole, plan, isAdmin = false, onNavigate }: NavPr
 
   return (
     <div className="auf-dunkel flex min-h-0 flex-1 flex-col">
-      <nav aria-label="Hauptnavigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-color:#3f3f3c_transparent] [scrollbar-width:thin]">
+      <nav aria-label="Hauptnavigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-color:#41362f_transparent] [scrollbar-width:thin]">
         {sections.map((section) => {
           const enthaeltAktiv = section.items.some((i) => i.href === aktiv);
           const offen = !zu.includes(section.id) || enthaeltAktiv;
@@ -445,10 +445,10 @@ export function NavInhalt({ userRole, plan, isAdmin = false, onNavigate }: NavPr
                           onClick={onNavigate}
                           aria-current={an ? "page" : undefined}
                           className={`flex items-center gap-3 px-3 py-2 text-[0.875rem] font-medium transition-colors duration-200 ${
-                            an ? "bg-white text-ink" : "text-white/75 hover:bg-white/[0.07] hover:text-white"
+                            an ? "bg-brand text-white" : "text-white/75 hover:bg-white/[0.07] hover:text-white"
                           }`}
                         >
-                          <span className={an ? "text-ink" : "text-white/50"}>{item.icon}</span>
+                          <span className={an ? "text-white" : "text-white/50"}>{item.icon}</span>
                           {item.label}
                         </Link>
                       </li>

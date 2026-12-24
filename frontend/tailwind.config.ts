@@ -1,20 +1,26 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Oikos-Design (Rahki, Dezember 2026): monochrom, Haarlinien, rechteckig, ohne Schatten.
+ * Oikos-Design (Rahki, Dezember 2026): warme Neutraltöne, Terrakotta als Markenfarbe, Haarlinien, rechteckig, ohne Schatten.
  * Quelle der Werte: marketing/app/globals.css. Die vorhandenen Klassen der App bleiben,
  * nur ihre Bedeutung ändert sich hier an einer Stelle:
- *   zinc/slate/gray      → warme Neutralreihe (canvas, stone, line, ink)
- *   indigo/violet/teal/… → Tinte. Bunte Akzente gibt es nicht mehr.
- *   emerald/amber/rose   → gedämpfte Signalfarben, nur für Bedeutung (gut, Achtung, schlecht)
+ *   zinc/slate/gray → warme Neutralreihe (canvas, stone, line, ink)
+ *   indigo          → Terrakotta (Marke)
+ *   violet/teal/…   → Tinte, damit nur eine Farbe führt
+ *   emerald/amber/rose → Signalfarben nur für Bedeutung. Rot ist Karmin, damit Fehler nicht wie die Marke aussehen
  */
 const NEUTRAL = {
-  50: "#f7f7f5", 100: "#efefed", 200: "#dededa", 300: "#c9c9c4", 400: "#858580", 500: "#686864",
-  600: "#565652", 700: "#3f3f3c", 800: "#2b2b2b", 900: "#171717", 950: "#0f0f0f"
+  50: "#fbf7f2", 100: "#f4ece3", 200: "#e6dbcf", 300: "#d0c1b2", 400: "#8c7d73", 500: "#6a5d55",
+  600: "#574b44", 700: "#41362f", 800: "#3a2a23", 900: "#241a16", 950: "#160f0c"
 };
 const INK = {
-  50: "#efefed", 100: "#e7e7e3", 200: "#dededa", 300: "#c9c9c4", 400: "#858580", 500: "#3f3f3c",
-  600: "#171717", 700: "#2b2b2b", 800: "#171717", 900: "#171717", 950: "#0f0f0f"
+  50: "#f4ece3", 100: "#ece1d5", 200: "#e6dbcf", 300: "#d0c1b2", 400: "#8c7d73", 500: "#41362f",
+  600: "#241a16", 700: "#3a2a23", 800: "#241a16", 900: "#241a16", 950: "#160f0c"
+};
+// Terrakotta: die Oikos-Farbe (24.12.2026). Knöpfe, Links, aktive Zustände.
+const MARKE = {
+  50: "#fbf1ec", 100: "#f6e3da", 200: "#ecc9ba", 300: "#dca48d", 400: "#cb7757", 500: "#bb5534",
+  600: "#b0452a", 700: "#8f3520", 800: "#732b1a", 900: "#5a2215", 950: "#37130b"
 };
 const GRUEN = {
   50: "#f1f5f0", 100: "#e2ebe1", 200: "#c8d8c8", 300: "#a4bfa6", 400: "#7a9f7f", 500: "#4f7f58",
@@ -24,9 +30,9 @@ const OCKER = {
   50: "#faf6ec", 100: "#f3ead3", 200: "#e6d6ad", 300: "#d4ba7a", 400: "#bf9c4c", 500: "#a5802f",
   600: "#8a6822", 700: "#6f531b", 800: "#574116", 900: "#3f2f10", 950: "#2a1f0a"
 };
-const ZIEGEL = {
-  50: "#fbf2ef", 100: "#f5e2dc", 200: "#eac6bb", 300: "#d99c8b", 400: "#c46b54", 500: "#b2452b",
-  600: "#a1260d", 700: "#861f0a", 800: "#6b1a0a", 900: "#4f1407", 950: "#330c04"
+const KARMIN = {
+  50: "#fdf1f3", 100: "#fbe0e5", 200: "#f4c0ca", 300: "#e795a5", 400: "#d65f78", 500: "#c43553",
+  600: "#b0183a", 700: "#8f1230", 800: "#711128", 900: "#540d1e", 950: "#350812"
 };
 
 export default {
@@ -34,15 +40,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: "#f7f7f5", stone: { ...NEUTRAL, DEFAULT: "#efefed" }, paper: "#ffffff",
-        ink: { DEFAULT: "#171717", soft: "#686864", mute: "#858580" },
-        line: { DEFAULT: "#dededa", strong: "#c9c9c4" },
-        night: { DEFAULT: "#171717", soft: "#a3a39e" },
+        canvas: "#fbf7f2", stone: { ...NEUTRAL, DEFAULT: "#f4ece3" }, paper: "#ffffff",
+        ink: { DEFAULT: "#241a16", soft: "#6a5d55", mute: "#8c7d73" },
+        line: { DEFAULT: "#e6dbcf", strong: "#d0c1b2" },
+        brand: { ...MARKE, DEFAULT: "#b0452a", dark: "#8f3520", tint: "#f6e3da", hell: "#e88d6c" },
+        night: { DEFAULT: "#241a16", soft: "#c2aea2" },
         zinc: NEUTRAL, slate: NEUTRAL, gray: NEUTRAL, neutral: NEUTRAL,
-        indigo: INK, violet: INK, purple: INK, fuchsia: INK, blue: INK, sky: INK, cyan: INK, teal: INK, pink: INK,
+        indigo: MARKE, violet: INK, purple: INK, fuchsia: INK, blue: INK, sky: INK, cyan: INK, teal: INK, pink: INK,
         emerald: GRUEN, green: GRUEN, lime: GRUEN,
         amber: OCKER, yellow: OCKER, orange: OCKER,
-        rose: ZIEGEL, red: ZIEGEL
+        rose: KARMIN, red: KARMIN
       },
       fontFamily: {
         sans: ["var(--font-manrope)", "ui-sans-serif", "system-ui", "sans-serif"],

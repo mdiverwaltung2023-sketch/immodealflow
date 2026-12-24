@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 
-export const errorTextCls = "text-[0.8125rem] text-[#a1260d]"; // same error colour as the existing forms
+export const errorTextCls = "text-[0.8125rem] text-[#b0183a]"; // same error colour as the existing forms
 
 type Common = {
   id: string;

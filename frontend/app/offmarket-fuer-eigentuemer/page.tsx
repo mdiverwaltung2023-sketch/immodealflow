@@ -40,7 +40,7 @@ export default async function OffmarketAkquisePage() {
             </Link>
             <Link
               href="/sign-up"
-              className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white hover:bg-[#2b2b2b]"
+              className="rounded-lg bg-brand px-3 py-1.5 font-medium text-white hover:bg-brand-dark"
             >
               Kostenlos anbieten
             </Link>
@@ -68,7 +68,7 @@ export default async function OffmarketAkquisePage() {
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/sign-up"
-            className="rounded-xl bg-ink px-6 py-3 text-base font-semibold text-white shadow-lg transition hover:bg-[#2b2b2b]"
+            className="rounded-xl bg-brand px-6 py-3 text-base font-semibold text-white shadow-lg transition hover:bg-brand-dark"
           >
             Kostenlos & unverbindlich anbieten →
           </Link>
@@ -291,7 +291,7 @@ export default async function OffmarketAkquisePage() {
         </p>
         <Link
           href="/sign-up"
-          className="mt-8 inline-block rounded-xl bg-ink px-8 py-4 text-lg font-semibold text-white shadow-lg transition hover:bg-[#2b2b2b]"
+          className="mt-8 inline-block rounded-xl bg-brand px-8 py-4 text-lg font-semibold text-white shadow-lg transition hover:bg-brand-dark"
         >
           Kostenlos & anonym anbieten →
         </Link>
@@ -403,7 +403,7 @@ function DemoCard({
         </svg>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-zinc-900/15 via-transparent to-zinc-900/15" />
         <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-zinc-900/60 px-2.5 py-1 backdrop-blur-sm">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
             Offmarket
           </span>

@@ -10,7 +10,7 @@ const base =
   `h-12 px-5 ${baseTransition} disabled:opacity-50 disabled:pointer-events-none`;
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:bg-[#2b2b2b]",
+  primary: "bg-brand text-paper hover:bg-brand-dark",
   secondary: "border border-line-strong bg-transparent text-ink hover:border-ink",
   ghost: "px-0 h-auto text-ink",
   light: "bg-paper text-ink hover:bg-stone",

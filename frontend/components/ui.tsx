@@ -26,7 +26,7 @@ export function Button({
     "inline-flex items-center justify-center rounded-sm px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ease-premium disabled:opacity-50 disabled:cursor-not-allowed";
   const styles =
     variant === "primary"
-      ? "bg-ink text-white hover:bg-[#2b2b2b]"
+      ? "bg-brand text-white hover:bg-brand-dark"
       : variant === "danger"
         ? "border border-rose-300 bg-transparent text-rose-600 hover:border-rose-600 hover:bg-rose-600 hover:text-white"
         : variant === "ghost"

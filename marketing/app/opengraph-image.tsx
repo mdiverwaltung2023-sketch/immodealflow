@@ -15,7 +15,7 @@ export default async function Image() {
   ]);
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#171717", color: "#fff", padding: 72, fontFamily: "Manrope" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#b0452a", color: "#fff", padding: 72, fontFamily: "Manrope" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img alt="" src={`data:image/png;base64,${emblem.toString("base64")}`} width={56} height={58} />
@@ -25,7 +25,7 @@ export default async function Image() {
           <span>Immobilien</span>
           <span>mit Perspektive.</span>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#a3a39e", borderTop: "1px solid rgba(255,255,255,.18)", paddingTop: 28 }}>
+        <div style={{ display: "flex", fontSize: 28, color: "#f6e3da", borderTop: "1px solid rgba(255,255,255,.18)", paddingTop: 28 }}>
           KI-gestützte Investmentplattform für Immobilien
         </div>
       </div>

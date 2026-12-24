@@ -76,7 +76,7 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
 
       <header>
         <p className="eyebrow flex items-center gap-3">
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />
           Investor-Paket
         </p>
         <h1 className="mt-5 text-[clamp(2.5rem,1.4rem+4.6vw,5rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">
@@ -133,7 +133,7 @@ export default async function InvestorPaketPage({ searchParams }: { searchParams
           <div className="space-y-3">
             <Link
               href={`/sign-up?redirect_url=${zurueck}`}
-              className="block w-full bg-ink px-5 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-[#2b2b2b]"
+              className="block w-full bg-brand px-5 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-dark"
             >
               Zugang anlegen und Paket buchen
             </Link>

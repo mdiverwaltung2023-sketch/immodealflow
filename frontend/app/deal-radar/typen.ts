@@ -194,7 +194,7 @@ export const QUELLEN: {
   woher: string; funktionen: string[];
 }[] = [
   {
-    id: "ZVG", name: "Zwangsversteigerungen", kurz: "Versteigerung", farbe: "#171717", hell: "#efefed", text: "#171717",
+    id: "ZVG", name: "Zwangsversteigerungen", kurz: "Versteigerung", farbe: "#241a16", hell: "#f4ece3", text: "#241a16",
     woher: "Amtliche Termine aller Amtsgerichte (zvg-portal.de), täglich automatisch abgerufen – bundesweit.",
     funktionen: ["Verkehrswert und Wertgrenzen 5/10 · 7/10", "Bekanntmachung und Gutachten lesen", "Gebot, Sicherheitsleistung, 4 % Zinsen bis zum Verteilungstermin", "Straßenansicht"]
   },

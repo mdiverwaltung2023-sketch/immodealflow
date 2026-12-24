@@ -158,7 +158,7 @@ export default function SuchfilterDialog({ filter, neu, portale, speichert, onSp
               return (
                 <button key={p} type="button" onClick={() => setF({ ...f, portale: an ? f.portale.filter((x) => x !== p) : [...f.portale, p] })}
                   className="rounded-full border px-3 py-1.5 text-xs font-medium"
-                  style={an ? { background: q.farbe, borderColor: q.farbe, color: "#fff" } : { background: "#fff", borderColor: "#c9c9c4", color: "#565652" }}>
+                  style={an ? { background: q.farbe, borderColor: q.farbe, color: "#fff" } : { background: "#fff", borderColor: "#d0c1b2", color: "#574b44" }}>
                   {an ? "✓ " : ""}{q.name}
                 </button>
               );

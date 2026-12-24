@@ -1,20 +1,20 @@
 /** Aussehen und deutsche Texte der Clerk-Oberfläche (Login, Registrierung, Kontomenü). */
 export const clerkAppearance = {
   variables: {
-    colorPrimary: "#171717",
-    colorText: "#171717",
-    colorTextSecondary: "#686864",
+    colorPrimary: "#b0452a",
+    colorText: "#241a16",
+    colorTextSecondary: "#6a5d55",
     colorBackground: "#ffffff",
     colorInputBackground: "#ffffff",
-    colorInputText: "#171717",
-    colorDanger: "#a1260d",
+    colorInputText: "#241a16",
+    colorDanger: "#b0183a",
     colorSuccess: "#3a6a45",
     borderRadius: "2px",
     fontFamily: "var(--font-manrope), system-ui, sans-serif",
     fontSize: "0.875rem"
   },
   elements: {
-    userButtonPopoverCard: { boxShadow: "0 24px 56px -24px rgba(23,23,23,.28)", border: "1px solid #dededa" }
+    userButtonPopoverCard: { boxShadow: "0 24px 56px -24px rgba(36,26,22,.28)", border: "1px solid #e6dbcf" }
   }
 };
 
@@ -26,12 +26,12 @@ export const authElements = {
   header: { display: "none" },
   footer: { background: "transparent", paddingTop: "1.25rem" },
   footerAction: { padding: "0", justifyContent: "flex-start" },
-  footerActionLink: { color: "#171717", fontWeight: "600" },
+  footerActionLink: { color: "#b0452a", fontWeight: "600" },
   formFieldLabel: { fontSize: "0.8125rem", fontWeight: "500" },
-  formFieldInput: { height: "2.75rem", border: "1px solid #dededa", boxShadow: "none", fontSize: "0.9375rem" },
+  formFieldInput: { height: "2.75rem", border: "1px solid #e6dbcf", boxShadow: "none", fontSize: "0.9375rem" },
   formButtonPrimary: { height: "2.75rem", fontWeight: "600", boxShadow: "none", backgroundImage: "none", border: "0" },
-  socialButtonsBlockButton: { height: "2.75rem", border: "1px solid #dededa", boxShadow: "none" },
-  dividerLine: { background: "#dededa" }
+  socialButtonsBlockButton: { height: "2.75rem", border: "1px solid #e6dbcf", boxShadow: "none" },
+  dividerLine: { background: "#e6dbcf" }
 };
 
 export const clerkDeutsch = {

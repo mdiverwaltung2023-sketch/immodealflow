@@ -22,10 +22,10 @@ body {
   }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
-  ::selection { background: #171717; color: #fff; }
-  :focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
+  ::selection { background: #b0452a; color: #fff; }
+  :focus-visible { outline: 2px solid #b0452a; outline-offset: 2px; }
   .auf-dunkel :focus-visible { outline-color: #fff; }
-  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: #171717; }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: #b0452a; }
   /* Unter 16px zoomt iOS beim Antippen eines Feldes in die Seite */
   @media (max-width: 767px) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
@@ -58,12 +58,12 @@ body {
   button[class~="text-indigo-600"]:not([class*="bg-"]):not([class*="border"]),
   button[class~="text-indigo-700"]:not([class*="bg-"]):not([class*="border"]) {
     text-decoration: underline;
-    text-decoration-color: #c9c9c4;
+    text-decoration-color: #ecc9ba;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
     transition: text-decoration-color 200ms;
   }
-  a[class~="text-indigo-600"]:hover, a[class~="text-indigo-700"]:hover, a[class~="text-teal-700"]:hover { text-decoration-color: #171717; }
+  a[class~="text-indigo-600"]:hover, a[class~="text-indigo-700"]:hover, a[class~="text-teal-700"]:hover { text-decoration-color: #b0452a; }
   a[class*="bg-indigo-50"], a[class*="bg-white"], a[class*="bg-paper"] { text-decoration: none !important; }
 }
 

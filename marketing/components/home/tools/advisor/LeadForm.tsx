@@ -85,7 +85,7 @@ export function LeadForm({ input, advice }: { input: AdvisorRequest; advice: Adv
       </label>
       <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
         <Button type="submit" arrow disabled={state === "sending"}>{state === "sending" ? "Wird gesendet …" : "Anfrage senden"}</Button>
-        <p role="alert" className="text-[0.875rem] text-[#a1260d]">{error}</p>
+        <p role="alert" className="text-[0.875rem] text-[#b0183a]">{error}</p>
       </div>
     </form>
   );

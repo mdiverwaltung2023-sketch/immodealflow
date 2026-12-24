@@ -8,14 +8,14 @@ import { useState, type ReactNode } from "react";
 
 export const FARBE = {
   flip: "#8a6822",
-  hold: "#171717",
-  holdHell: "#c9c9c4",
-  schuld: "#dededa",
+  hold: "#241a16",
+  holdHell: "#d0c1b2",
+  schuld: "#e6dbcf",
   plus: "#3a6a45",
-  minus: "#a1260d",
-  neutral: "#858580",
-  achse: "#dededa",
-  text: "#565652"
+  minus: "#b0183a",
+  neutral: "#8c7d73",
+  achse: "#e6dbcf",
+  text: "#574b44"
 };
 
 export function eur(n: number) {
@@ -53,12 +53,12 @@ export function ScoreRing({ wert, groesse = 52 }: { wert: number; groesse?: numb
   const farbe = wert >= 70 ? FARBE.plus : wert >= 50 ? FARBE.flip : FARBE.neutral;
   return (
     <svg width={groesse} height={groesse} viewBox={`0 0 ${groesse} ${groesse}`} role="img" aria-label={`Passung ${wert} von 100`}>
-      <circle cx={groesse / 2} cy={groesse / 2} r={r} fill="none" stroke="#efefed" strokeWidth={5} />
+      <circle cx={groesse / 2} cy={groesse / 2} r={r} fill="none" stroke="#f4ece3" strokeWidth={5} />
       <circle
         cx={groesse / 2} cy={groesse / 2} r={r} fill="none" stroke={farbe} strokeWidth={5} strokeLinecap="round"
         strokeDasharray={`${(u * Math.max(0, Math.min(100, wert))) / 100} ${u}`} transform={`rotate(-90 ${groesse / 2} ${groesse / 2})`}
       />
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize={groesse * 0.3} fontWeight={700} fill="#171717">{wert}</text>
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize={groesse * 0.3} fontWeight={700} fill="#241a16">{wert}</text>
     </svg>
   );
 }
@@ -89,7 +89,7 @@ export function Wasserfall({ posten, hoehe = 260 }: { posten: WPosten[]; hoehe?:
         {balken.map((b, i) => {
           const x = L + schritt * i + (schritt - w) / 2;
           const top = y(Math.max(b.von, b.bis)), bot = y(Math.min(b.von, b.bis));
-          const farbe = b.art === "start" ? "#3f3f3c" : b.art === "minus" ? FARBE.minus : b.wert >= 0 ? FARBE.plus : FARBE.minus;
+          const farbe = b.art === "start" ? "#41362f" : b.art === "minus" ? FARBE.minus : b.wert >= 0 ? FARBE.plus : FARBE.minus;
           const naechst = balken[i + 1];
           return (
             <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
@@ -145,7 +145,7 @@ export function Vermoegensaufbau({ jahre, start }: {
         }}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={L} x2={B - R} y1={y(t)} y2={y(t)} stroke="#efefed" />
+            <line x1={L} x2={B - R} y1={y(t)} y2={y(t)} stroke="#f4ece3" />
             <text x={L - 6} y={y(t)} textAnchor="end" dominantBaseline="central" fontSize={10} fill={FARBE.text}>{eurKurz(t)}</text>
           </g>
         ))}
@@ -191,7 +191,7 @@ export function CashflowBalken({ werte }: { werte: { label: string; wert: number
       <svg viewBox={`0 0 ${B} ${H}`} className="w-full" role="img" aria-label="Cashflow nach Steuer je Jahr">
         {[maxV, 0, minV].filter((v, i, a) => a.indexOf(v) === i).map((t) => (
           <g key={t}>
-            <line x1={L} x2={B - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? FARBE.neutral : "#efefed"} />
+            <line x1={L} x2={B - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? FARBE.neutral : "#f4ece3"} />
             <text x={L - 6} y={y(t)} textAnchor="end" dominantBaseline="central" fontSize={10} fill={FARBE.text}>{eurKurz(t)}</text>
           </g>
         ))}
@@ -304,10 +304,10 @@ export function GebotsLeiste({ verkehrswert, marken, zonen = true }: {
     <div>
       <svg viewBox={`0 0 ${B} ${H}`} className="w-full" role="img" aria-label="Gebot im Verhältnis zu den Wertgrenzen">
         {zonen ? <>
-          <rect x={L} y={Y - 6} width={x(verkehrswert * 0.5) - L} height={12} rx={6} fill="#f5e2dc" />
+          <rect x={L} y={Y - 6} width={x(verkehrswert * 0.5) - L} height={12} rx={6} fill="#fbe0e5" />
           <rect x={x(verkehrswert * 0.5)} y={Y - 6} width={x(verkehrswert * 0.7) - x(verkehrswert * 0.5)} height={12} fill="#f3ead3" />
           <rect x={x(verkehrswert * 0.7)} y={Y - 6} width={B - R - x(verkehrswert * 0.7)} height={12} rx={6} fill="#e2ebe1" />
-        </> : <rect x={L} y={Y - 6} width={B - L - R} height={12} rx={6} fill="#efefed" />}
+        </> : <rect x={L} y={Y - 6} width={B - L - R} height={12} rx={6} fill="#f4ece3" />}
         {oben.map((m) => (
           <g key={m.label}>
             <line x1={x(m.wert)} x2={x(m.wert)} y1={Y - 13} y2={Y + 6} stroke={m.farbe} strokeWidth={2} />
@@ -326,7 +326,7 @@ export function GebotsLeiste({ verkehrswert, marken, zonen = true }: {
         {punkte.map((m) => (
           <span key={m.label} className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full" style={m.label.startsWith("Ihr ") ? { border: `2.5px solid ${m.farbe}` } : { background: m.farbe }} />
-            <span className="font-semibold" style={{ color: m.farbe === "#171717" ? undefined : m.farbe }}>{m.label}</span>
+            <span className="font-semibold" style={{ color: m.farbe === "#241a16" ? undefined : m.farbe }}>{m.label}</span>
             <span className="tabular-nums">{eur(m.wert)} · {Math.round((m.wert / (verkehrswert || 1)) * 100)} % {zonen ? "VW" : "Angebot"}</span>
           </span>
         ))}

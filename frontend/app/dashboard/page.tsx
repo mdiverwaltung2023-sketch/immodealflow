@@ -51,7 +51,7 @@ export default async function DashboardPage() {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
         <div>
           <p className="eyebrow flex items-center gap-3">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />
             {new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" }).format(new Date())}
           </p>
           <h1 className="mt-4 text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">
@@ -62,7 +62,7 @@ export default async function DashboardPage() {
           <Link href="/marketplace" className="inline-flex h-11 items-center border border-line-strong px-5 text-sm font-semibold text-ink transition-colors hover:border-ink">
             Marktplatz
           </Link>
-          <Link href="/listings/new" className="group inline-flex h-11 items-center gap-2.5 bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2b2b2b]">
+          <Link href="/listings/new" className="group inline-flex h-11 items-center gap-2.5 bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
             Inserat anlegen
             <Pfeil className="h-4 w-4 transition-transform duration-300 ease-premium group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>

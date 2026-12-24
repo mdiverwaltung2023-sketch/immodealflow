@@ -36,7 +36,7 @@ export function InvestorClubHero() {
         <div className="grid gap-8 md:grid-cols-[minmax(0,47fr)_minmax(0,53fr)] md:gap-10 lg:gap-14">
           <div className="flex flex-col justify-center">
             <motion.p variants={fadeUp(8, 0.38, 0.05)} className="eyebrow mb-4 flex items-center gap-3">
-              <span aria-hidden className="size-1.5 rounded-full bg-ink" />
+              <span aria-hidden className="size-1.5 rounded-full bg-brand" />
               {copy.eyebrow}
             </motion.p>
 

@@ -98,7 +98,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
           onSubmit={search}
           className="mt-8 grid gap-px bg-line md:grid-cols-[1fr,1fr,1fr,auto]"
         >
-          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#241a16]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
               <circle cx="12" cy="10" r="3" />
@@ -111,7 +111,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
             />
           </div>
 
-          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#241a16]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <path d="M3 9l9-6 9 6" />
               <path d="M5 9v11h14V9" />
@@ -128,7 +128,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
             </select>
           </div>
 
-          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#171717]">
+          <div className="flex h-14 items-center gap-2.5 bg-white px-4 focus-within:shadow-[inset_0_-2px_0_#241a16]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
               <line x1="12" y1="1" x2="12" y2="23" />
               <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
@@ -144,7 +144,7 @@ export function MarketplaceHero({ initial, totalCount }: Props) {
 
           <button
             type="submit"
-            className="inline-flex h-14 items-center justify-center gap-2 bg-stone px-8 text-sm font-semibold text-ink transition-colors hover:bg-[#dededa]"
+            className="inline-flex h-14 items-center justify-center gap-2 bg-stone px-8 text-sm font-semibold text-ink transition-colors hover:bg-[#e6dbcf]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="7" />

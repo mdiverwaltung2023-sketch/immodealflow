@@ -297,7 +297,7 @@ export default function KalenderApp() {
               className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 lg:min-w-[360px]"
             >
               <div className="relative">
-                <Countdown tage={Math.max(0, tageZwischen(heute, naechster.datum))} farbe={naechster.art === "VERSTEIGERUNG" ? "#e9a996" : "#dededa"} />
+                <Countdown tage={Math.max(0, tageZwischen(heute, naechster.datum))} farbe={naechster.art === "VERSTEIGERUNG" ? "#e9a996" : "#e6dbcf"} />
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-white px-1.5 text-[9px] font-bold uppercase text-indigo-700">Tage</span>
               </div>
               <div className="min-w-0">
@@ -355,10 +355,10 @@ export default function KalenderApp() {
             <button key={a.id} type="button"
               onClick={() => setAus((s) => { const n = new Set(s); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })}
               className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
-              style={an ? { background: a.hell, borderColor: a.ring, color: a.text } : { background: "#fff", borderColor: "#dededa", color: "#858580", textDecoration: "line-through" }}
+              style={an ? { background: a.hell, borderColor: a.ring, color: a.text } : { background: "#fff", borderColor: "#e6dbcf", color: "#8c7d73", textDecoration: "line-through" }}
               aria-pressed={an}
             >
-              <span className="h-2 w-2 rounded-full" style={{ background: an ? a.farbe : "#c9c9c4" }} />{a.name}
+              <span className="h-2 w-2 rounded-full" style={{ background: an ? a.farbe : "#d0c1b2" }} />{a.name}
             </button>
           );
         })}
@@ -428,9 +428,9 @@ export default function KalenderApp() {
               )) : (
                 <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-200 px-4 py-8 text-center">
                   <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden>
-                    <rect x="6" y="10" width="44" height="40" rx="10" fill="#efefed" />
-                    <rect x="6" y="10" width="44" height="12" rx="6" fill="#c9c9c4" />
-                    <circle cx="20" cy="34" r="3" fill="#a3a39e" /><circle cx="36" cy="34" r="3" fill="#dededa" />
+                    <rect x="6" y="10" width="44" height="40" rx="10" fill="#f4ece3" />
+                    <rect x="6" y="10" width="44" height="12" rx="6" fill="#d0c1b2" />
+                    <circle cx="20" cy="34" r="3" fill="#c2aea2" /><circle cx="36" cy="34" r="3" fill="#e6dbcf" />
                   </svg>
                   <div className="mt-2 text-sm font-medium text-zinc-700">Keine Termine</div>
                   <button type="button" onClick={() => setDialog({ eintrag: null, datum: gewaehlt })} className="mt-1 text-xs font-semibold text-indigo-600 hover:underline">Termin anlegen</button>

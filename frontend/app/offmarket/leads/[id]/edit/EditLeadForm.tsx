@@ -289,7 +289,7 @@ export function EditLeadForm({ lead }: { lead: OffmarketLeadT }) {
           type="button"
           disabled={busy}
           onClick={saveAndExit}
-          className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
         >
           Speichern + zurück
         </button>

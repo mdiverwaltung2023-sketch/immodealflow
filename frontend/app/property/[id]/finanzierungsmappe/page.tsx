@@ -76,7 +76,7 @@ function Kpi({ label, value, sub, color }: { label: string; value: string; sub?:
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3">
       <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{label}</div>
-      <div className="mt-1 text-lg font-bold" style={{ color: color ?? "#171717" }}>
+      <div className="mt-1 text-lg font-bold" style={{ color: color ?? "#241a16" }}>
         {value}
       </div>
       {sub ? <div className="text-[11px] text-zinc-500">{sub}</div> : null}
@@ -126,7 +126,7 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
   const wealth10 = wealth.find((w) => w.year === 10);
 
   const rating = computeDealRating(fa.netYield, stress, readiness?.readinessScore ?? null, p.marketComparison?.rating ?? null);
-  const ratingColor = rating.grade === "A" ? "#3a6a45" : rating.grade === "B" ? "#3f3f3c" : rating.grade === "C" ? "#a5802f" : "#a1260d";
+  const ratingColor = rating.grade === "A" ? "#3a6a45" : rating.grade === "B" ? "#41362f" : rating.grade === "C" ? "#a5802f" : "#b0183a";
 
   const today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
   const pricePerSqm = p.size > 0 ? p.price / p.size : 0;
@@ -155,7 +155,7 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
           #mappe { position: absolute; left: 0; top: 0; width: 100%; padding: 0; box-shadow: none; border: none; }
           .no-print { display: none !important; }
           .break-before-page { break-before: page; }
-          #print-footer { display: block; position: fixed; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 8px; color: #858580; }
+          #print-footer { display: block; position: fixed; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 8px; color: #8c7d73; }
         }
         #mappe { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       `}</style>
@@ -211,7 +211,7 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
             ) : null}
             <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
               <Kpi label="Nettorendite" value={pct(fa.netYield)} />
-              <Kpi label="Cashflow n. St." value={`${eur(Math.round(fa.cashflowAfterTax))}/M`} color={fa.cashflowAfterTax >= 0 ? "#3a6a45" : "#a1260d"} />
+              <Kpi label="Cashflow n. St." value={`${eur(Math.round(fa.cashflowAfterTax))}/M`} color={fa.cashflowAfterTax >= 0 ? "#3a6a45" : "#b0183a"} />
               <Kpi label="DSCR" value={dec(dscrVal)} sub="Kapitaldienstdeckung" />
               <Kpi label="Beleihung (LTV)" value={pct(ltv * 100)} />
               <Kpi label="EK-Rendite" value={pct(ret.cashOnCash)} sub="Cash-on-Cash" />
@@ -290,10 +290,10 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
               <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Monatlicher Mittelfluss</div>
               <HBars
                 items={[
-                  { label: "Effektive Miete", value: fa.effectiveRent, max: fa.effectiveRent, color: "#3f3f3c", valueLabel: eur(fa.effectiveRent) },
+                  { label: "Effektive Miete", value: fa.effectiveRent, max: fa.effectiveRent, color: "#41362f", valueLabel: eur(fa.effectiveRent) },
                   { label: "− Bewirtschaftung", value: fa.monthlyMaintenance, max: fa.effectiveRent, color: "#a5802f", valueLabel: eur(fa.monthlyMaintenance) },
-                  { label: "− Zins", value: fa.monthlyInterest, max: fa.effectiveRent, color: "#a1260d", valueLabel: eur(fa.monthlyInterest) },
-                  { label: "− Tilgung", value: fa.monthlyRepayment, max: fa.effectiveRent, color: "#3f3f3c", valueLabel: eur(fa.monthlyRepayment) },
+                  { label: "− Zins", value: fa.monthlyInterest, max: fa.effectiveRent, color: "#b0183a", valueLabel: eur(fa.monthlyInterest) },
+                  { label: "− Tilgung", value: fa.monthlyRepayment, max: fa.effectiveRent, color: "#41362f", valueLabel: eur(fa.monthlyRepayment) },
                   { label: "= Cashflow v. St.", value: Math.max(0, fa.cashflow), max: fa.effectiveRent, color: "#3a6a45", valueLabel: eur(Math.round(fa.cashflow)) }
                 ]}
               />
@@ -322,13 +322,13 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Restschuld &amp; kumulierte Tilgung</div>
               <AreaChart
                 series={[
-                  { points: amRest, color: "#a1260d", fill: "#eac6bb", label: "Restschuld" },
+                  { points: amRest, color: "#b0183a", fill: "#f4c0ca", label: "Restschuld" },
                   { points: amTilg, color: "#3a6a45", fill: "#c8d8c8", label: "Getilgt" }
                 ]}
                 xLabels={amYears.map((y) => (y % 5 === 0 ? `${y}J` : ""))}
               />
               <div className="flex gap-4 text-[11px] text-zinc-500">
-                <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#a1260d" }} /> Restschuld</span>
+                <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#b0183a" }} /> Restschuld</span>
                 <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#3a6a45" }} /> kumulierte Tilgung</span>
               </div>
             </div>
@@ -342,11 +342,11 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
                 items={stress.map((s) => ({
                   label: s.label,
                   value: Math.min(3, s.dscr),
-                  color: s.dscr >= 1.25 ? "#3a6a45" : s.dscr >= 1.1 ? "#a5802f" : "#a1260d"
+                  color: s.dscr >= 1.25 ? "#3a6a45" : s.dscr >= 1.1 ? "#a5802f" : "#b0183a"
                 }))}
                 refLines={[
                   { y: 1.25, label: "1,25 bankfähig", color: "#3a6a45" },
-                  { y: 1.1, label: "1,10 Minimum", color: "#a1260d" }
+                  { y: 1.1, label: "1,10 Minimum", color: "#b0183a" }
                 ]}
                 yMax={3}
               />
@@ -374,13 +374,13 @@ export default async function FinanzierungsmappePage({ params }: { params: { id:
             <div className="sm:col-span-3">
               <AreaChart
                 series={[
-                  { points: wealth.map((w) => w.value), color: "#3f3f3c", label: "Immobilienwert" },
+                  { points: wealth.map((w) => w.value), color: "#41362f", label: "Immobilienwert" },
                   { points: wealth.map((w) => w.equity), color: "#3a6a45", fill: "#c8d8c8", label: "Vermögen (EK)" }
                 ]}
                 xLabels={wealth.map((w) => (w.year % 3 === 0 ? `${w.year}J` : ""))}
               />
               <div className="flex gap-4 text-[11px] text-zinc-500">
-                <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#3f3f3c" }} /> Immobilienwert</span>
+                <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#41362f" }} /> Immobilienwert</span>
                 <span><span className="inline-block h-2 w-2 rounded-full" style={{ background: "#3a6a45" }} /> Vermögen (Wert − Restschuld)</span>
               </div>
             </div>

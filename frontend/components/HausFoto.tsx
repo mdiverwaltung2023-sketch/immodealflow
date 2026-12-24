@@ -36,11 +36,11 @@ function Ortskarte({ id, ort }: { id: string; ort: string }) {
     <div className="relative h-full w-full bg-stone">
       <svg viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
         <rect x={10 + zufall() * 50} y={8 + zufall() * 30} width="22" height="14" rx="3" fill="#e2ebe1" opacity="0.8" />
-        {strassen.map((d, i) => <path key={`k${i}`} d={d} fill="none" stroke="#c9c9c4" strokeWidth={i < 2 ? 4 : 2.6} strokeLinecap="round" />)}
+        {strassen.map((d, i) => <path key={`k${i}`} d={d} fill="none" stroke="#d0c1b2" strokeWidth={i < 2 ? 4 : 2.6} strokeLinecap="round" />)}
         {strassen.map((d, i) => <path key={i} d={d} fill="none" stroke="#fff" strokeWidth={i < 2 ? 3.2 : 1.8} strokeLinecap="round" />)}
         <g transform="translate(50 27)">
-          <ellipse cx="0" cy="9.5" rx="4" ry="1.2" fill="#171717" opacity="0.12" />
-          <path d="M0 9 C -5 3 -6 0 -6 -2 A 6 6 0 0 1 6 -2 C 6 0 5 3 0 9 Z" fill="#171717" />
+          <ellipse cx="0" cy="9.5" rx="4" ry="1.2" fill="#241a16" opacity="0.12" />
+          <path d="M0 9 C -5 3 -6 0 -6 -2 A 6 6 0 0 1 6 -2 C 6 0 5 3 0 9 Z" fill="#241a16" />
           <circle cx="0" cy="-2" r="2.2" fill="#fff" />
         </g>
       </svg>

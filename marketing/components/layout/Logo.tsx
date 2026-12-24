@@ -3,8 +3,7 @@ import Link from "next/link";
 import { LogoShine } from "./LogoShine";
 
 /**
- * Infinity Oikos logo: official emblem (monochrome adaptation of
- * /infinity-logo.jpg) + wordmark set in Manrope.
+ * Infinity Oikos logo: official emblem (terracotta on light, white on dark) + wordmark set in Manrope.
  */
 export function Logo({
   tone = "dark",
@@ -25,13 +24,13 @@ export function Logo({
       <Image
         src={tone === "dark" ? "/brand/emblem.png" : "/brand/emblem-white.png"}
         alt=""
-        width={28}
-        height={29}
-        className="size-7"
+        width={40}
+        height={41}
+        className="size-9 lg:size-10"
         priority
       />
       <span
-        className={`flex flex-col text-[0.8125rem] font-bold uppercase leading-[1.02] tracking-[0.16em] ${
+        className={`flex flex-col text-[0.875rem] font-bold lg:text-[0.9375rem] uppercase leading-[1.02] tracking-[0.16em] ${
           tone === "dark" ? "text-ink" : "text-paper"
         }`}
       >

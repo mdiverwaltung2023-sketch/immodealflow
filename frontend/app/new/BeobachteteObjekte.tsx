@@ -62,7 +62,7 @@ function Karte({ o }: { o: Objekt }) {
     o.condition ? ZUSTAND[o.condition] : null, o.energyClass ? `Energie ${o.energyClass.replace("_PLUS", "+")}` : null].filter(Boolean);
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-      style={{ borderTop: `3px solid ${versteigerung ? "#a1260d" : "#171717"}` }}>
+      style={{ borderTop: `3px solid ${versteigerung ? "#b0183a" : "#241a16"}` }}>
       {o.radarQuelleId ? <HausFoto listingId={o.radarQuelleId} adresse={o.location} hoehe="h-32" /> : null}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">

@@ -123,7 +123,7 @@ function DesktopPanel({
       onPointerLeave={onHoverOut}
       style={{ flexBasis: isOpen ? OPEN_BASIS : CLOSED_BASIS }}
       className={`relative shrink-0 grow-0 overflow-hidden [transition-property:flex-basis,background-color,color] [transition-duration:780ms,400ms,400ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:[transition-duration:0ms] ${
-        isOpen ? "bg-night text-paper" : "cursor-pointer bg-[#e7e7e3] text-ink"
+        isOpen ? "bg-night text-paper" : "cursor-pointer bg-[#ece1d5] text-ink"
       }`}
     >
       {/* Activation control — on top of the collapsed panel; behind the open content (its focus ring frames the card) */}
@@ -171,13 +171,13 @@ function DesktopPanel({
         style={{ width: OPEN_CONTENT_WIDTH }}
       >
         {/* Photo fills the open panel edge to edge; a soft top shade keeps the text readable */}
-        <motion.div variants={photoMask(reduce)} className="absolute inset-0 overflow-hidden bg-[#262626]">
+        <motion.div variants={photoMask(reduce)} className="absolute inset-0 overflow-hidden bg-[#32241e]">
           <motion.div variants={photoScale(reduce)} className="absolute inset-0">
             <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1440px) 880px, 64vw" className="object-cover" />
           </motion.div>
           <div
             aria-hidden
-            className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(23,23,23,0.78)_0%,rgba(23,23,23,0.5)_32%,rgba(23,23,23,0.12)_62%,rgba(23,23,23,0)_80%)]"
+            className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(36,26,22,0.78)_0%,rgba(36,26,22,0.5)_32%,rgba(36,26,22,0.12)_62%,rgba(36,26,22,0)_80%)]"
           />
         </motion.div>
 
@@ -239,7 +239,7 @@ function MobileAccordion() {
           <motion.div
             key={a.key}
             variants={entranceItem(reduce)}
-            className={`transition-colors duration-300 motion-reduce:transition-none ${isOpen ? "bg-night text-paper" : "bg-[#e7e7e3] text-ink"}`}
+            className={`transition-colors duration-300 motion-reduce:transition-none ${isOpen ? "bg-night text-paper" : "bg-[#ece1d5] text-ink"}`}
           >
             <h3>
               <button
@@ -269,7 +269,7 @@ function MobileAccordion() {
                   className="overflow-hidden"
                 >
                   <div className="px-5 pb-6 sm:px-6 sm:pb-8">
-                    <div className="relative aspect-[16/10] overflow-hidden bg-[#262626]">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-[#32241e]">
                       <Image src={img.src} alt={img.alt} fill sizes="(min-width: 640px) 90vw, 100vw" className="object-cover" />
                     </div>
                     <p className="mt-6 text-label font-semibold uppercase tracking-[0.12em] text-night-soft">{num(i)} / {a.label}</p>

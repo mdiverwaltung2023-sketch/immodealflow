@@ -76,7 +76,7 @@ export function ValuationResult({
               {markerPct !== null && (
                 <motion.span
                   variants={rangeMarker(reduce)}
-                  className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink"
+                  className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand"
                   style={{ left: `${markerPct}%` }}
                 />
               )}

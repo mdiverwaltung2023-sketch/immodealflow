@@ -107,7 +107,7 @@ export default function TerminDialog({
                 <button
                   key={id} type="button" onClick={() => setArt(id)}
                   className="flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium transition"
-                  style={aktiv ? { background: m.farbe, borderColor: m.farbe, color: "#fff", boxShadow: `0 6px 16px -6px ${m.farbe}` } : { background: "#fff", borderColor: "#dededa", color: m.text }}
+                  style={aktiv ? { background: m.farbe, borderColor: m.farbe, color: "#fff", boxShadow: `0 6px 16px -6px ${m.farbe}` } : { background: "#fff", borderColor: "#e6dbcf", color: m.text }}
                 >
                   <ArtSymbol art={id} gross={15} />{m.kurz}
                 </button>

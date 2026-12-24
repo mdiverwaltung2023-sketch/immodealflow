@@ -63,7 +63,7 @@ export function ToolOutcome<Req, Res>({
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col gap-4 border-l-2 border-[#a1260d] pl-4 md:flex-row md:items-center md:justify-between">
+    <div role="alert" className="flex flex-col gap-4 border-l-2 border-[#b0183a] pl-4 md:flex-row md:items-center md:justify-between">
       <p className="max-w-xl text-ink">{message}</p>
       {onRetry && (
         <Button type="button" variant="secondary" onClick={onRetry}>

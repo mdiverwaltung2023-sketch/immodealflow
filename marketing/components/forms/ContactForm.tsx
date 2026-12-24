@@ -59,7 +59,7 @@ export function ContactForm() {
   }
 
   const err = (k: string) =>
-    errors[k] ? <p id={`c-${k}-err`} className="mt-1.5 text-[0.8125rem] text-[#a1260d]">{errors[k]}</p> : null;
+    errors[k] ? <p id={`c-${k}-err`} className="mt-1.5 text-[0.8125rem] text-[#b0183a]">{errors[k]}</p> : null;
   const aria = (k: string) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `c-${k}-err` : undefined });
 
   return (
@@ -116,7 +116,7 @@ export function ContactForm() {
           </p>
         )}
         {status === "error" && (
-          <p className="border-t border-line pt-5 text-[#a1260d]">
+          <p className="border-t border-line pt-5 text-[#b0183a]">
             Das hat leider nicht geklappt. Bitte schreiben Sie uns an {company.emailContact}.
           </p>
         )}

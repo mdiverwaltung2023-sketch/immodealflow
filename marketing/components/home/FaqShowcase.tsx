@@ -105,7 +105,7 @@ export function FaqShowcase({ items }: { items: FaqItem[] }) {
           {/* Active background indicator — slides between equal-height rows */}
           <motion.span
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 bg-[#e8e8e4]"
+            className="pointer-events-none absolute inset-x-0 top-0 bg-[#ece1d5]"
             style={{ height: `${100 / items.length}%` }}
             initial={false}
             animate={{ y: `${active * 100}%` }}
@@ -129,7 +129,7 @@ export function FaqShowcase({ items }: { items: FaqItem[] }) {
                 onClick={() => setActive(i)}
                 onKeyDown={(e) => onKey(e, i)}
                 className={`group relative flex w-full items-center gap-4 border-b border-line px-4 py-3.5 text-left transition-colors duration-[280ms] ease-premium focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ink md:gap-5 md:px-5 ${
-                  selected ? "" : "hover:bg-[#efefec]"
+                  selected ? "" : "hover:bg-[#f4ece3]"
                 }`}
               >
                 <span

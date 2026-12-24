@@ -91,7 +91,7 @@ export function IntroLead() {
 
         <motion.span
           aria-hidden
-          className="mt-7 block h-px w-14 origin-left bg-ink lg:mt-9"
+          className="mt-7 block h-px w-14 origin-left bg-brand lg:mt-9"
           initial={{ scaleX: 0 }}
           animate={textIn ? { scaleX: 1 } : undefined}
           transition={tr(0.5, T.divider)}

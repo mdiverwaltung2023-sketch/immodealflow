@@ -28,9 +28,9 @@ export function Accordion({ items }: { items: FaqItem[] }) {
               >
                 <span className="link-underline pb-0.5">{item.q}</span>
                 <span aria-hidden className="relative mt-2 size-3.5 shrink-0">
-                  <span className="absolute left-0 top-1/2 h-px w-full bg-ink" />
+                  <span className="absolute left-0 top-1/2 h-px w-full bg-brand" />
                   <span
-                    className={`absolute left-1/2 top-0 h-full w-px bg-ink transition-transform duration-(--duration-base) ease-premium ${
+                    className={`absolute left-1/2 top-0 h-full w-px bg-brand transition-transform duration-(--duration-base) ease-premium ${
                       isOpen ? "scale-y-0" : "scale-y-100"
                     }`}
                   />

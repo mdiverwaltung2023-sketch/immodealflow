@@ -1,1 +1,1 @@
-Oikos: Finanzierungsangaben im Offmarket als Selbstauskunft gekennzeichnet. Clerk-Umzug vorbereitet: bestehende Konten werden beim ersten Login in der Produktionsumgebung ueber die bestaetigte E-Mail wieder verknuepft.
+Oikos: Terrakotta als Markenfarbe, App-Tour, Bietlimit im Kopfbereich, Start ohne JavaScript

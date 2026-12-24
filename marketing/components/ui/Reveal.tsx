@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { duration, ease, stagger as staggerStep, viewportOnce } from "@/lib/motion";
 
 type RevealProps = {
@@ -111,8 +111,27 @@ export function RevealHeadline({
   /** Phrases flow inline and wrap naturally (no forced line breaks); same per-phrase mask reveal. */
   flow?: boolean;
 }) {
+  // Seitenkopf: reines CSS (globals.css, .hero-line). Die Überschrift erscheint sofort und
+  // hängt nicht davon ab, wann oder ob JavaScript startet.
+  if (trigger === "mount") {
+    const Plain = as;
+    return (
+      <Plain className={className} id={id} aria-label={lines.join(" ")}>
+        {lines.map((line, i) => (
+          <span key={i} aria-hidden className="-mb-[0.08em] block overflow-hidden pb-[0.08em]">
+            <span
+              className="hero-line block"
+              style={{ "--d": `${Math.round((delay + i * stagger) * 1000)}ms`, "--t": `${Math.round(lineDuration * 1000)}ms` } as CSSProperties}
+            >
+              {line}
+            </span>
+          </span>
+        ))}
+      </Plain>
+    );
+  }
   const Tag = motion[as];
-  const play = trigger === "mount" ? { animate: "visible" } : { whileInView: "visible", viewport: viewportOnce };
+  const play = { whileInView: "visible", viewport: viewportOnce };
   return (
     <Tag
       className={className}
@@ -128,7 +147,6 @@ export function RevealHeadline({
         <span aria-hidden className={flow ? "inline-block overflow-hidden pb-[0.08em] -mb-[0.08em] align-top" : "block overflow-hidden pb-[0.08em] -mb-[0.08em]"}>
           <motion.span
             className={flow ? "inline-block" : "block"}
-            data-hero-anim={trigger === "mount" ? "" : undefined}
             variants={{
               hidden: fade ? { y: "105%", opacity: 0 } : { y: "105%" },
               visible: fade

@@ -38,12 +38,12 @@ export type ArtMeta = { id: Art; name: string; kurz: string; farbe: string; hell
 
 // Farben bewusst gut unterscheidbar; jede Art traegt zusaetzlich ein eigenes Symbol.
 export const ARTEN: ArtMeta[] = [
-  { id: "VERSTEIGERUNG", name: "Versteigerung", kurz: "Versteigerung", farbe: "#a1260d", hell: "#fbf2ef", text: "#861f0a", ring: "#eac6bb" },
+  { id: "VERSTEIGERUNG", name: "Versteigerung", kurz: "Versteigerung", farbe: "#b0183a", hell: "#fdf1f3", text: "#8f1230", ring: "#f4c0ca" },
   { id: "NOTAR", name: "Notartermin", kurz: "Notar", farbe: "#3a6a45", hell: "#f1f5f0", text: "#2e5638", ring: "#c8d8c8" },
   { id: "BESICHTIGUNG", name: "Besichtigung", kurz: "Besichtigung", farbe: "#3f6377", hell: "#eef3f5", text: "#2f4b5b", ring: "#c5d4dc" },
   { id: "BANK", name: "Bank & Finanzierung", kurz: "Bank", farbe: "#8a6822", hell: "#faf6ec", text: "#6f531b", ring: "#e6d6ad" },
   { id: "HANDWERKER", name: "Handwerker", kurz: "Handwerker", farbe: "#6b5470", hell: "#f3eff4", text: "#4b3a4f", ring: "#d9cfdc" },
-  { id: "SONSTIGES", name: "Sonstiges", kurz: "Termin", farbe: "#171717", hell: "#efefed", text: "#171717", ring: "#c9c9c4" }
+  { id: "SONSTIGES", name: "Sonstiges", kurz: "Termin", farbe: "#241a16", hell: "#f4ece3", text: "#241a16", ring: "#d0c1b2" }
 ];
 export const META = Object.fromEntries(ARTEN.map((a) => [a.id, a])) as Record<Art, ArtMeta>;
 

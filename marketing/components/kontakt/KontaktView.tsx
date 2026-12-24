@@ -29,7 +29,7 @@ export function KontaktView() {
         {/* A — centred heading group */}
         <header className="mx-auto max-w-[52rem] text-center">
           <p className="k-up eyebrow mb-[var(--label-gap)] flex items-center justify-center gap-3" style={d(0)}>
-            <span aria-hidden className="size-1.5 rounded-full bg-ink" />
+            <span aria-hidden className="size-1.5 rounded-full bg-brand" />
             Kontakt
           </p>
           <h1

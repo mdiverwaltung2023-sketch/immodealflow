@@ -48,7 +48,7 @@ export default async function PricingPage({ searchParams }: { searchParams?: Sea
       <header className="grid gap-x-10 gap-y-5 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div>
           <p className="eyebrow flex items-center gap-3">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ink" />
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />
             Investor Club
           </p>
           <h1 className="mt-4 text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-ink">

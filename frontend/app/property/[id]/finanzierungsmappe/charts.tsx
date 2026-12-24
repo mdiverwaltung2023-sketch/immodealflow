@@ -6,16 +6,16 @@ const C = {
   emeraldL: "#c8d8c8",
   amber: "#a5802f",
   amberL: "#e6d6ad",
-  rose: "#a1260d",
-  roseL: "#eac6bb",
-  teal: "#3f3f3c",
-  indigo: "#3f3f3c",
-  zinc200: "#dededa",
-  zinc300: "#c9c9c4",
-  zinc400: "#858580",
-  zinc500: "#686864",
-  zinc700: "#3f3f3c",
-  zinc900: "#171717"
+  rose: "#b0183a",
+  roseL: "#f4c0ca",
+  teal: "#41362f",
+  indigo: "#41362f",
+  zinc200: "#e6dbcf",
+  zinc300: "#d0c1b2",
+  zinc400: "#8c7d73",
+  zinc500: "#6a5d55",
+  zinc700: "#41362f",
+  zinc900: "#241a16"
 };
 
 export function lightColor(score: number): string {

@@ -70,7 +70,7 @@ export function Header() {
                   <Link
                     href={item.href}
                     aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                    className="relative pb-1 text-[0.875rem] font-medium text-ink after:pointer-events-none after:absolute after:left-1/2 after:top-[calc(100%-1px)] after:size-[5px] after:-translate-x-1/2 after:scale-50 after:rounded-full after:bg-ink after:opacity-0 after:transition-[opacity,scale] after:duration-200 after:ease-premium after:content-[''] hover:after:scale-100 hover:after:opacity-100 focus-visible:after:scale-100 focus-visible:after:opacity-100 aria-[current=page]:font-bold aria-[current=page]:after:scale-100 aria-[current=page]:after:opacity-100"
+                    className="relative pb-1 text-[0.875rem] font-medium text-ink after:pointer-events-none after:absolute after:left-1/2 after:top-[calc(100%-1px)] after:size-[5px] after:-translate-x-1/2 after:scale-50 after:rounded-full after:bg-brand after:opacity-0 after:transition-[opacity,scale] after:duration-200 after:ease-premium after:content-[''] hover:after:scale-100 hover:after:opacity-100 focus-visible:after:scale-100 focus-visible:after:opacity-100 aria-[current=page]:font-bold aria-[current=page]:after:scale-100 aria-[current=page]:after:opacity-100"
                   >
                     {/* The invisible regular-weight copy alone sets the link's width; the visible label is centred
                         over it, so bold (active) text never moves neighbouring items. */}

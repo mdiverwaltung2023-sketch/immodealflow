@@ -167,7 +167,7 @@ export function PlatformBento() {
         {/* 01 — Marktanalyse */}
         <motion.div
           {...enter(panelDelay(0))}
-          className="flex flex-col bg-[#e7e7e3] p-5 sm:p-7 md:row-span-2 lg:p-9 xl:p-10"
+          className="flex flex-col bg-[#ece1d5] p-5 sm:p-7 md:row-span-2 lg:p-9 xl:p-10"
         >
           <dt className="contents">
             <span className={`${kickerCls} text-ink-soft`}>{market.kicker}</span>
@@ -195,7 +195,7 @@ export function PlatformBento() {
         {/* 02 — KI-Analyse */}
         <motion.div
           {...enter(panelDelay(1))}
-          className={`flex flex-col justify-between gap-8 md:min-h-[13rem] md:gap-10 bg-night p-5 text-paper transition-colors duration-500 ${EASE_CSS} hover:bg-[#1f1f1e] sm:p-7 lg:p-9 xl:p-10`}
+          className={`flex flex-col justify-between gap-8 md:min-h-[13rem] md:gap-10 bg-night p-5 text-paper transition-colors duration-500 ${EASE_CSS} hover:bg-[#32241e] sm:p-7 lg:p-9 xl:p-10`}
         >
           <dt className="contents">
             <span className={`${kickerCls} text-night-soft`}>{ai.kicker}</span>
@@ -213,7 +213,7 @@ export function PlatformBento() {
         {/* 03 — Fairness */}
         <motion.div
           {...enter(panelDelay(2))}
-          className={`flex flex-col justify-between gap-8 md:min-h-[13rem] md:gap-10 bg-paper p-5 transition-colors duration-500 ${EASE_CSS} hover:bg-[#fbfbfa] sm:p-7 lg:p-9 xl:p-10`}
+          className={`flex flex-col justify-between gap-8 md:min-h-[13rem] md:gap-10 bg-paper p-5 transition-colors duration-500 ${EASE_CSS} hover:bg-[#fefcf9] sm:p-7 lg:p-9 xl:p-10`}
         >
           <dt className="contents">
             <span className={`${kickerCls} text-ink-soft`}>{fairness.kicker}</span>

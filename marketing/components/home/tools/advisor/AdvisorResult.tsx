@@ -140,7 +140,7 @@ function MethodCard({ method: m, reduce, recommended }: { method: SellingMethod;
           className="object-cover transition-transform duration-500 ease-premium group-hover/img:scale-[1.035] motion-reduce:transition-none motion-reduce:group-hover/img:scale-100"
         />
         {recommended && (
-          <span className="absolute left-3 top-3 bg-ink px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-paper">
+          <span className="absolute left-3 top-3 bg-brand px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-paper">
             Empfohlener Weg
           </span>
         )}

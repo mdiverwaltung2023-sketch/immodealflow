@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { images, type ImageKey } from "@/content/images";
-import { duration, ease, viewportOnce } from "@/lib/motion";
+import { duration, ease } from "@/lib/motion";
 
 export type HeroSlide = { image: ImageKey; category: string; caption: string };
 
@@ -132,13 +132,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onBlurCapture={onFocusOut}
       onKeyDown={onKeyDown}
     >
-      <motion.div
-        className="relative aspect-[4/5] w-full overflow-hidden bg-stone sm:aspect-[16/10] lg:aspect-[16/7.2]"
-        data-hero-mask=""
-        initial={{ clipPath: "inset(100% 0% 0% 0%)" }}
-        whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
-        viewport={viewportOnce}
-        transition={{ duration: reduce ? 0 : 1.25, ease, delay: reduce ? 0 : 0.25 }}
+      <div
+        className="hero-mask relative aspect-[4/5] w-full overflow-hidden bg-stone sm:aspect-[16/10] lg:aspect-[16/7.2]"
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touchX.current === null) return;
@@ -203,7 +198,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
         {/* Caption */}
         <div className="absolute bottom-0 left-0 z-[4] p-5 text-paper md:p-8 lg:p-10" aria-live="polite">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={slide.image}
               initial={{ opacity: 0, y: 14 }}
@@ -215,7 +210,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             </motion.div>
           </AnimatePresence>
         </div>
-      </motion.div>
+      </div>
 
       {/* Control bar */}
       <div className="container-site" onPointerEnter={onControlsPointerEnter} onPointerLeave={onControlsPointerLeave}>

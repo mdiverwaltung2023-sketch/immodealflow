@@ -38,13 +38,13 @@ export function Process({
             >
               <div className="relative mb-8 h-px bg-line" aria-hidden>
                 <motion.span
-                  className="absolute inset-y-0 left-0 block w-full origin-left bg-ink"
+                  className="absolute inset-y-0 left-0 block w-full origin-left bg-brand"
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={viewportOnce}
                   transition={{ duration: 0.9, ease, delay: 0.2 + i * 0.22 }}
                 />
-                <span className="absolute -top-[3px] left-0 size-[7px] rounded-full bg-ink" />
+                <span className="absolute -top-[3px] left-0 size-[7px] rounded-full bg-brand" />
               </div>
               <p className="text-[clamp(3.5rem,2.5rem+3vw,5.5rem)] font-light leading-none tracking-[-0.05em] text-ink-mute tabular-nums" aria-hidden>
                 {String(i + 1).padStart(2, "0")}

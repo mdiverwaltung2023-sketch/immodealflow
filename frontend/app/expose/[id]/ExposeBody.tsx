@@ -21,8 +21,8 @@ import { FinanceCalculator } from "./FinanceCalculator";
 // Reine Server-Komponente: Map-Props sind erlaubt (kein Client-Boundary).
 // =====================================================================
 
-const INK = "#171717";
-const ACCENT = "#171717";
+const INK = "#241a16";
+const ACCENT = "#241a16";
 
 export type ExposeListingView = {
   title: string;
@@ -205,7 +205,7 @@ export function ExposeBody({ data }: { data: ExposeViewData }) {
           .break-before-page { break-before: page; }
           #print-footer {
             display: block; position: fixed; bottom: 4px; left: 0; right: 0;
-            text-align: center; font-size: 8px; color: #858580;
+            text-align: center; font-size: 8px; color: #8c7d73;
           }
         }
         #expose { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

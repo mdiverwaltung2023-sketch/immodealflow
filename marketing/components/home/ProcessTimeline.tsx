@@ -118,7 +118,7 @@ export function ProcessTimeline({
                   aria-hidden
                   variants={circleV(circleDelay(i, n))}
                   className={`relative z-10 grid size-[var(--c)] shrink-0 place-items-center rounded-full border text-[1.125rem] font-medium tabular-nums tracking-[-0.02em] transition-[background-color,border-color,color] ease-premium [transition-duration:400ms,400ms,320ms] md:text-[1.5rem] lg:text-[1.625rem] ${
-                    on ? "border-ink bg-ink text-paper" : "border-ink/70 bg-canvas text-ink"
+                    on ? "border-brand bg-brand text-paper" : "border-ink/70 bg-canvas text-ink"
                   } ${still}`}
                 >
                   {String(i + 1).padStart(2, "0")}

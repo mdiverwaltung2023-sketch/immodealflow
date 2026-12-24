@@ -57,7 +57,7 @@ export function DiscoveryTabs() {
             {active === i && (
               <motion.span
                 layoutId={`${id}-indicator`}
-                className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-ink"
+                className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-brand"
                 transition={{ duration: duration.base, ease }}
               />
             )}

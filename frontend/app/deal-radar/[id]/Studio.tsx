@@ -300,11 +300,11 @@ export default function Studio({ id }: { id: string }) {
         rechts={zvg ? <span className={`text-[11px] ${grenzeText.c}`}>{grenzeText.t}</span> : <span className="text-[11px] text-zinc-500">{e.gebotProzent < 100 ? `${100 - e.gebotProzent} % unter Angebotspreis` : "zum Angebotspreis"}</span>}>
         <GebotsLeiste verkehrswert={vw} zonen={zvg} marken={[
           ...(zvg ? [
-            { label: "5/10", wert: vw * 0.5, farbe: "#a1260d", oben: true },
+            { label: "5/10", wert: vw * 0.5, farbe: "#b0183a", oben: true },
             { label: "7/10", wert: vw * 0.7, farbe: "#6f531b", oben: true },
-            { label: "Verkehrswert", wert: vw, farbe: "#565652", oben: true }
-          ] : [{ label: "Angebotspreis", wert: vw, farbe: "#565652", oben: true }]),
-          { label: zvg ? "Ihr Gebot" : "Ihr Kaufpreis", wert: f.a.gebot, farbe: "#171717" },
+            { label: "Verkehrswert", wert: vw, farbe: "#574b44", oben: true }
+          ] : [{ label: "Angebotspreis", wert: vw, farbe: "#574b44", oben: true }]),
+          { label: zvg ? "Ihr Gebot" : "Ihr Kaufpreis", wert: f.a.gebot, farbe: "#241a16" },
           ...(f.maxGebotFuerMarge > 0 ? [{ label: "Flip 15 % Marge", wert: f.maxGebotFuerMarge, farbe: FARBE.flip }] : []),
           ...(gebotFuer5 > 0 ? [{ label: "Hold 5 % brutto", wert: gebotFuer5, farbe: FARBE.hold }] : [])
         ]} />

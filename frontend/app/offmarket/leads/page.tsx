@@ -30,7 +30,7 @@ export default async function MyOffmarketLeadsPage() {
         </div>
         <Link
           href="/offmarket/leads/neu"
-          className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2b2b2b]"
+          className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark"
         >
           + Offmarket-Inserat anlegen
         </Link>

@@ -149,7 +149,7 @@ export function ServiceShowcase() {
                     <motion.span
                       layoutId={`${id}-indicator`}
                       aria-hidden
-                      className="absolute inset-x-0 bottom-0 z-10 h-px bg-ink"
+                      className="absolute inset-x-0 bottom-0 z-10 h-[2px] bg-brand"
                       transition={t(0.38)}
                     />
                   )}
@@ -165,7 +165,7 @@ export function ServiceShowcase() {
           className="mt-6 grid gap-y-7 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] md:gap-x-9 lg:h-[clamp(16rem,min(21vw,calc(100svh-22rem)),19rem)] lg:grid-cols-[minmax(0,57fr)_minmax(0,43fr)] lg:gap-x-12 xl:gap-x-16"
         >
           {/* Photograph — stationary frame, layered crossfade */}
-          <div className="group relative aspect-[16/9] overflow-hidden bg-[#e4e4e0] md:aspect-[4/3] lg:aspect-auto lg:h-full">
+          <div className="group relative aspect-[16/9] overflow-hidden bg-[#ece1d5] md:aspect-[4/3] lg:aspect-auto lg:h-full">
             {services.map((srv, i) => {
               const img = images[srv.image];
               const on = i === active;

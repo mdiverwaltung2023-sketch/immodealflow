@@ -103,7 +103,7 @@ export function Philosophy() {
 
           {/* One wide photograph — masked entrance, contained hover zoom */}
           <motion.figure
-            className="group relative aspect-[16/9] overflow-hidden bg-[#222221] md:aspect-[4/3] lg:aspect-auto lg:h-[clamp(15rem,min(20vw,calc(100svh-27rem)),17.75rem)]"
+            className="group relative aspect-[16/9] overflow-hidden bg-[#32241e] md:aspect-[4/3] lg:aspect-auto lg:h-[clamp(15rem,min(20vw,calc(100svh-27rem)),17.75rem)]"
             initial={{ clipPath: "inset(0% 100% 0% 0%)", opacity: 0 }}
             animate={introIn ? { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 } : undefined}
             transition={{ clipPath: t(0.86, 0.12), opacity: t(reduce ? 0.3 : 0.6, 0.12) }}
@@ -153,7 +153,7 @@ export function Philosophy() {
                 <h3 className="mt-2 text-[clamp(1.0625rem,1rem+0.25vw,1.25rem)] font-medium leading-[1.25] tracking-[-0.01em]">
                   {p.title}
                 </h3>
-                <p className="mt-1.5 text-[0.875rem] leading-[1.55] text-night-soft transition-colors duration-[350ms] ease-premium group-hover:text-[#d6d6d1]">
+                <p className="mt-1.5 text-[0.875rem] leading-[1.55] text-night-soft transition-colors duration-[350ms] ease-premium group-hover:text-[#ded0c5]">
                   {p.text}
                 </p>
               </motion.li>

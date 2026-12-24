@@ -21,7 +21,7 @@ export function MietenHero({ children }: { children?: ReactNode }) {
         <div className="flex flex-col">
           <Reveal y={12}>
             <p className="eyebrow mb-5 flex items-center gap-3">
-              <span aria-hidden className="size-1.5 rounded-full bg-ink" />
+              <span aria-hidden className="size-1.5 rounded-full bg-brand" />
               {eyebrow}
             </p>
           </Reveal>
@@ -39,7 +39,7 @@ export function MietenHero({ children }: { children?: ReactNode }) {
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[0.8125rem] font-medium">
               {badges.map((b) => (
                 <li key={b} className="flex items-center gap-2">
-                  <span aria-hidden className="h-px w-3 bg-ink" />
+                  <span aria-hidden className="h-px w-3 bg-brand" />
                   {b}
                 </li>
               ))}

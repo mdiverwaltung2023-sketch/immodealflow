@@ -1,3 +1,6 @@
-backend/src/lib/auth.ts
 frontend/app
 frontend/components
+frontend/lib
+frontend/public/brand
+frontend/tailwind.config.ts
+marketing

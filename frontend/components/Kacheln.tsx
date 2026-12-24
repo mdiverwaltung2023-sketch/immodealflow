@@ -64,7 +64,7 @@ export type Stufe = { label: string; anzahl: number };
 export function HauptKennzahl({ label, wert, hinweis, stufen }: { label: string; wert: string; hinweis: string; stufen: Stufe[] }) {
   const gesamt = stufen.reduce((s, x) => s + x.anzahl, 0);
   return (
-    <section className="flex flex-col justify-between gap-10 bg-[#e7e7e3] p-6 sm:p-8">
+    <section className="flex flex-col justify-between gap-10 bg-[#ece1d5] p-6 sm:p-8">
       <div>
         <p className="eyebrow">{label}</p>
         <p className="mt-5 text-[clamp(2.5rem,1.4rem+3.4vw,4.5rem)] font-medium leading-[0.95] tracking-[-0.045em] tabular-nums text-ink">{wert}</p>
@@ -74,7 +74,7 @@ export function HauptKennzahl({ label, wert, hinweis, stufen }: { label: string;
         {stufen.map((s) => (
           <li key={s.label}>
             <span aria-hidden className="block h-[3px] bg-ink/10">
-              <span className="block h-full bg-ink" style={{ width: gesamt ? `${(s.anzahl / gesamt) * 100}%` : 0 }} />
+              <span className="block h-full bg-brand" style={{ width: gesamt ? `${(s.anzahl / gesamt) * 100}%` : 0 }} />
             </span>
             <span className={`mt-3 block text-xl font-medium tabular-nums ${s.anzahl ? "text-ink" : "text-ink-mute"}`}>{s.anzahl}</span>
             <span className="block text-xs text-ink-soft">{s.label}</span>
@@ -90,7 +90,7 @@ export function Kennzahl({ label, wert, hinweis, href, dunkel = false }: { label
     <Link
       href={href}
       className={`group flex flex-col justify-between gap-8 p-6 transition-colors duration-300 ease-premium ${
-        dunkel ? "bg-night text-white hover:bg-[#242423]" : "border border-line bg-white text-ink hover:border-ink"
+        dunkel ? "bg-night text-white hover:bg-[#32241e]" : "border border-line bg-white text-ink hover:border-ink"
       }`}
     >
       <span className={`eyebrow flex items-center justify-between gap-3 ${dunkel ? "!text-night-soft" : ""}`}>
