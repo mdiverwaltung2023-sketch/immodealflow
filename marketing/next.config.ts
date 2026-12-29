@@ -36,6 +36,14 @@ const nextConfig: NextConfig = {
       ]),
     ];
   },
+  /** Gratis-Rechner kommen aus Eidos (modules/werkzeuge), wie bei Nous und Domos. */
+  async rewrites() {
+    const eidos = "https://automatic-leadsystem-production.up.railway.app/api/v1/werkzeuge/oikos";
+    return [
+      { source: "/werkzeuge", destination: eidos },
+      { source: "/werkzeuge/:slug", destination: `${eidos}/:slug` },
+    ];
+  },
   async headers() {
     return [
       {

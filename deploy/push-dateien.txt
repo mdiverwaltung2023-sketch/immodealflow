@@ -1,1 +1,8 @@
-backend/src/lib/zvgNah.ts
+# Dateien fuer den naechsten Commit - schreibt Claude vor jedem Push neu.
+frontend/app/werkzeug
+frontend/app/sign-up
+frontend/middleware.ts
+marketing/next.config.ts
+marketing/app/robots.ts
+marketing/app/datenschutz/page.tsx
+marketing/components/layout/Footer.tsx

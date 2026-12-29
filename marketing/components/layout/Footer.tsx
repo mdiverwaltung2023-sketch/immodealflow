@@ -134,6 +134,11 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <a href="/werkzeuge" className={link}>
+                  Kostenlose Rechner
+                </a>
+              </li>
             </ul>
           </motion.nav>
 

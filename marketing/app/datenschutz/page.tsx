@@ -164,6 +164,14 @@ export default function DatenschutzPage() {
           Wir setzen nur technisch notwendige Cookies (Anmeldung) und speichern Ansichtseinstellungen im lokalen Speicher
           Ihres Browsers (§ 25 Abs. 2 TDDDG). Analyse- oder Werbe-Cookies verwenden wir in der Anwendung nicht.
         </p>
+        <p>
+          Bei den kostenlosen Rechnern unter /werkzeuge wird in Ihrem Browser gerechnet. Wenn Sie zur Anmeldung wechseln,
+          speichert Ihr Browser die Eingaben und den Hinweis, dass die Auswertung freigeschaltet ist, damit Sie danach
+          weitermachen können (§ 25 Abs. 2 Nr. 2 TDDDG). Wir zählen dort Besuche, benutzte Rechner, Klicks und neue Konten
+          als Tagessummen, ohne Cookies und ohne Nutzerprofile. Dabei wird Ihre IP-Adresse kurz an unseren Server beim
+          Dienstleister Railway übertragen, um eigene Zugriffe auszuschließen; sie wird für die Zählung nicht gespeichert.
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser Interesse an der Verbesserung der Seiten.
+        </p>
         </section>
         <section aria-labelledby="speicherdauer">
           <h2 id="speicherdauer">{toc[10].title}</h2>
