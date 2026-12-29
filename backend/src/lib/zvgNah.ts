@@ -93,7 +93,8 @@ function auswahl(rows: Zeilen, plz: string, n: number, haeuser = false) {
       return { ...x, km: heim && p ? entfernungKm(heim, p) : null };
     })
     .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || (a.r.auctionDate!.getTime() - b.r.auctionDate!.getTime()))
-    .filter((k) => k.km == null || k.km <= UMKREIS_KM);
+    // Ohne brauchbare PLZ (das Portal liefert teils 00000) ist "in Ihrer Naehe" nicht belegt
+    .filter((k) => (k.km == null ? !haeuser : k.km <= UMKREIS_KM));
   if (haeuser) {
     const nachRang = [...kandidaten].sort((a, b) => kaufRang(a.r.objectType) - kaufRang(b.r.objectType)); // stabil: danach naechste zuerst
     return { gesamtImUmkreis: kandidaten.length, termine: nachRang.slice(0, n).map((k) => zeile(k.r, k.km)) };

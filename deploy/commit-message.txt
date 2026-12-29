@@ -1,1 +1,1 @@
-Brief an Immobilienkaeufer: ganze Haeuser zuerst, kurze Objektnamen
+Brief an Immobilienkaeufer: Termine ohne brauchbare PLZ nicht als Naehe zeigen
