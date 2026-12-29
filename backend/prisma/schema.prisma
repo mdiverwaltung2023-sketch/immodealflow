@@ -532,6 +532,37 @@ model CoinSpend {
   @@index([targetId, validUntil])
 }
 
+/// Die Termine, die in einem verschickten Brief stehen (erste drei) und auf der Seite dahinter (alle fuenf).
+/// Festgehalten beim Versand, damit Brief und Seite dieselben Haeuser zeigen.
+model BriefTermine {
+  token      String   @id
+  createdAt  DateTime @default(now())
+  listingIds String[]
+}
+
+/// Gesuch eines Immobilienkaeufers aus dem Eidos-Brief (29.12.2026). Entsteht ohne Konto; legt der Kaeufer ueber
+/// denselben Brief ein Konto an, wird daraus sein InvestorProfile (userId). token = Brief-Token aus Eidos.
+model Kaufgesuch {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  token         String    @unique
+  firma         String
+  name          String?
+  email         String
+  ort           String // Freitext: Staedte oder Region
+  weVon         Int?
+  weBis         Int?
+  maxPreis      Int? // EUR, null = keine Obergrenze
+  finanzierung  String // eigen | bank | offen
+  einwilligung  String // Wortlaut, dem zugestimmt wurde
+  einwilligtAm  DateTime
+  userId        String?
+
+  @@index([userId])
+}
+
 model InvestorProfile {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())

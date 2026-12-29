@@ -34,6 +34,8 @@ import {
 } from "./lib/claude.js";
 import { extractTextFromPdfBase64 } from "./lib/pdf.js";
 import { requireAuth } from "./lib/auth.js";
+import { briefMeRouten, briefRouten } from "./lib/brief.js";
+import { zvgNah, zvgZumBrief } from "./lib/zvgNah.js";
 import { PAKET_KIND, paketAktivStatus, paketPeriodenEnde, paketPreisId, paketPreisText } from "./lib/investorPaket.js";
 import {
   fetchZvgAnhang, fetchZvgDetail, LAENDER, reparierBestand, repariere, startZvgScheduler, syncAlle, syncZvg, zvgAusUrl, zvgStatus, zvgSuche
@@ -197,60 +199,19 @@ app.get("/eidos/zvg-brief", async (req, res) => {
   try {
     const plz = (typeof req.query.plz === "string" ? req.query.plz : "").trim();
     const n = Math.min(Math.max(parseInt(String(req.query.n ?? "3"), 10) || 3, 1), 5);
-    const { plzPunkt, entfernungKm } = await import("./lib/geo.js");
-    const { objektArten } = await import("./lib/zvg.js");
-    const jetzt = Date.now();
-    const rows = await prisma.zvgListing.findMany({
-      where: { active: true, land: "nw",
-               auctionDate: { gte: new Date(jetzt + 14 * 86_400_000), lte: new Date(jetzt + 150 * 86_400_000) } },
-      select: { zvgId: true, court: true, objectType: true, plz: true, city: true, marketValue: true, auctionDate: true },
-      take: 5000,
-    });
-    const heim = plzPunkt(plz);
-    const kandidaten = rows
-      .filter((r) => r.marketValue && r.marketValue >= 30_000 && r.plz && r.city)
-      .map((r) => ({ r, art: objektArten(r.objectType) }))
-      .filter((x) => x.art.gruppen.some((g) => g === "wohnung" || g === "mfh" || g === "haus"))
-      .map((x) => {
-        const p = plzPunkt(x.r.plz);
-        const km = heim && p ? entfernungKm(heim, p) : null;
-        return { ...x, km };
-      })
-      .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || (a.r.auctionDate!.getTime() - b.r.auctionDate!.getTime()));
-    // Moeglichst verschiedene Objektarten zeigen (nicht dreimal dieselbe Gruppe), naechste zuerst
-    const gewaehlt: typeof kandidaten = [];
-    const gruppenGenutzt = new Set<string>();
-    for (const k of kandidaten) {
-      if (gewaehlt.length >= n) break;
-      if (k.km != null && k.km > 60) break;
-      if (gruppenGenutzt.has(k.art.haupt) && kandidaten.length > n * 3 && gewaehlt.length < n - 1) continue;
-      gewaehlt.push(k); gruppenGenutzt.add(k.art.haupt);
-    }
-    for (const k of kandidaten) {   // auffuellen, falls die Vielfalt-Regel zu wenig gelassen hat
-      if (gewaehlt.length >= n) break;
-      if (k.km != null && k.km > 60) break;
-      if (!gewaehlt.includes(k)) gewaehlt.push(k);
-    }
-    const gesamt = kandidaten.filter((k) => k.km == null || k.km <= 60).length;
-    res.json({
-      gesamtImUmkreis: gesamt,
-      katalogNrw: rows.length,
-      termine: gewaehlt.map((k) => ({
-        zvgId: k.r.zvgId,
-        objektart: k.r.objectType,
-        plz: k.r.plz,
-        ort: k.r.city,
-        amtsgericht: k.r.court,
-        verkehrswert: k.r.marketValue,
-        termin: k.r.auctionDate,
-        km: k.km != null ? Math.round(k.km) : null,
-      })),
-    });
+    if (req.query.ersatz !== "1") return res.json(await zvgNah(plz, n));
+    // Brief an Immobilienkaeufer: brief=<Token> nur beim Versand, dann werden die Termine festgehalten
+    const brief = typeof req.query.brief === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(req.query.brief) ? req.query.brief : null;
+    const erg = await zvgZumBrief(brief, plz, !!brief);
+    res.json({ ...erg, termine: erg.termine.slice(0, n) });
   } catch (e) {
     console.error("[eidos/zvg-brief]", e);
     res.status(500).json({ error: "Abfrage fehlgeschlagen" });
   }
 });
+
+// Seite hinter dem QR-Code des Briefs an Immobilienkaeufer: Termine in der Naehe und Gesuch, ohne Anmeldung
+briefRouten(app);
 
 app.get("/eidos/exposes", async (req, res) => {
   const secret = process.env.EIDOS_API_SECRET ?? "";
@@ -513,6 +474,7 @@ app.use("/offer", requireAuth);
 app.use("/notes", requireAuth);
 app.use("/analyses", requireAuth);
 app.use("/me", requireAuth);
+briefMeRouten(app);
 // Marketplace-Routes brauchen einen eingeloggten User, weil wir je nach
 // Sichtbarkeit das Investor-Profil zeigen. /marketplace ist nicht öffentlich.
 app.use("/marketplace", requireAuth);

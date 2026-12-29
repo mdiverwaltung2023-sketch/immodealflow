@@ -9,6 +9,7 @@ const isPublicRoute = createRouteMatcher([
   "/offmarket-fuer-eigentuemer(.*)", // Phase F — Offmarket-Akquise-Landing (eBay-Verkaeufer-Gespraeche)
   "/zugang(.*)", // Phase M2 — Token-Freigabe-Page fuer Kaufinteressenten (kein Account noetig)
   "/investor-paket(.*)", // Investor-Paket (19.12.2026) - Ziel des QR-Codes im Eidos-Brief
+  "/brief", // Seite hinter dem QR-Code des Briefs an Immobilienkaeufer (29.12.2026); /brief/weiter braucht die Anmeldung
   "/impressum",
   "/datenschutz",
   "/sign-in(.*)",

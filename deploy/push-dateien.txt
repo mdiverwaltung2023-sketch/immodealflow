@@ -1,1 +1,12 @@
-frontend/lib/clerk-stil.ts
+backend/src/index.ts
+backend/src/lib/brief.ts
+backend/src/lib/zvgNah.ts
+backend/prisma/schema.prisma
+backend/prisma/migrations/20261229160000_kaufgesuch/migration.sql
+frontend/middleware.ts
+frontend/components/ConditionalShell.tsx
+frontend/app/brief/page.tsx
+frontend/app/brief/Gesuch.tsx
+frontend/app/brief/aktionen.ts
+frontend/app/brief/typen.ts
+frontend/app/brief/weiter/page.tsx

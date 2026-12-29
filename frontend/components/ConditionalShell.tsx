@@ -8,6 +8,7 @@ const MARKETING_PATHS = [
   "/verkaufen",
   "/offmarket-fuer-eigentuemer",
   "/zugang",
+  "/brief",
   "/impressum",
   "/datenschutz"
 ];
