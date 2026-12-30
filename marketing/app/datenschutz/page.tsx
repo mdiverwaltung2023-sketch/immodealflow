@@ -23,9 +23,10 @@ const toc: TocItem[] = [
   { id: "objektbilder", title: "8. Objektbilder und öffentliche Daten" },
   { id: "google-kalender", title: "9. Google Kalender (optional)" },
   { id: "cookies", title: "10. Cookies und lokaler Speicher" },
-  { id: "speicherdauer", title: "11. Speicherdauer" },
-  { id: "rechte", title: "12. Ihre Rechte" },
-  { id: "verschluesselung", title: "13. Verschlüsselung" },
+  { id: "verkaufsanfragen", title: "11. Verkaufsanfragen von Eigentümern" },
+  { id: "speicherdauer", title: "12. Speicherdauer" },
+  { id: "rechte", title: "13. Ihre Rechte" },
+  { id: "verschluesselung", title: "14. Verschlüsselung" },
 ];
 
 export default function DatenschutzPage() {
@@ -165,7 +166,7 @@ export default function DatenschutzPage() {
           Ihres Browsers (§ 25 Abs. 2 TDDDG). Analyse- oder Werbe-Cookies verwenden wir in der Anwendung nicht.
         </p>
         <p>
-          Bei den kostenlosen Rechnern unter /werkzeuge wird in Ihrem Browser gerechnet. Wenn Sie zur Anmeldung wechseln,
+          Bei den kostenlosen Rechnern unter /werkzeuge und /geerbtes-haus-verkaufen wird in Ihrem Browser gerechnet. Wenn Sie zur Anmeldung wechseln,
           speichert Ihr Browser die Eingaben und den Hinweis, dass die Auswertung freigeschaltet ist, damit Sie danach
           weitermachen können (§ 25 Abs. 2 Nr. 2 TDDDG). Wir zählen dort Besuche, benutzte Rechner, Klicks und neue Konten
           als Tagessummen, ohne Cookies und ohne Nutzerprofile. Dabei wird Ihre IP-Adresse kurz an unseren Server beim
@@ -173,8 +174,23 @@ export default function DatenschutzPage() {
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser Interesse an der Verbesserung der Seiten.
         </p>
         </section>
+        <section aria-labelledby="verkaufsanfragen">
+          <h2 id="verkaufsanfragen">{toc[10].title}</h2>
+        <p>
+          Wenn Sie uns über „Geerbtes Haus verkaufen“ oder den Verkaufsberater eine Anfrage senden, verarbeiten wir Ihre
+          Kontaktdaten, die Angaben zur Immobilie und, wenn Sie das ankreuzen, Ihre Eingaben aus dem Rechner, um Ihre Anfrage zu prüfen und zu beantworten (Art. 6 Abs. 1 lit. b
+          DSGVO). Die Anfrage erhalten wir per E-Mail; dafür nutzen wir Railway Corporation (USA) für den Server, Brevo
+          GmbH (Berlin) für den Versand und Google Ireland Limited (Gmail) für unser Postfach.
+        </p>
+        <p>
+          An Kaufinteressenten oder Makler geben wir Ihre Angaben nur weiter, wenn Sie dem im Einzelfall vorher zugestimmt
+          haben (Art. 6 Abs. 1 lit. a DSGVO). Anfragen über „Geerbtes Haus verkaufen“ löschen wir spätestens nach zwölf
+          Monaten, sofern daraus kein Geschäft entsteht. Vorher können Sie sie jederzeit über den Link in unserer
+          Eingangsmail löschen. Besuche der Seite zählen wir als Tagessummen, ohne Cookies und ohne Nutzerprofile.
+        </p>
+        </section>
         <section aria-labelledby="speicherdauer">
-          <h2 id="speicherdauer">{toc[10].title}</h2>
+          <h2 id="speicherdauer">{toc[11].title}</h2>
         <p>
           Wir speichern personenbezogene Daten, solange Ihr Konto besteht oder es für den jeweiligen Zweck erforderlich
           ist. Nach Löschung des Kontos löschen wir die Daten, soweit keine gesetzlichen Aufbewahrungspflichten (z. B. für
@@ -182,7 +198,7 @@ export default function DatenschutzPage() {
         </p>
         </section>
         <section aria-labelledby="rechte">
-          <h2 id="rechte">{toc[11].title}</h2>
+          <h2 id="rechte">{toc[12].title}</h2>
         <p>
           Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
           Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage von
@@ -192,7 +208,7 @@ export default function DatenschutzPage() {
         </p>
         </section>
         <section aria-labelledby="verschluesselung">
-          <h2 id="verschluesselung">{toc[12].title}</h2>
+          <h2 id="verschluesselung">{toc[13].title}</h2>
         <p>Website und Anwendung nutzen durchgehend TLS-Verschlüsselung („https://“).</p>
         <p>Stand: Dezember 2026</p>
         </section>

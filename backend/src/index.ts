@@ -422,6 +422,29 @@ function leadRateOk(req: express.Request): boolean {
   return true;
 }
 
+/** Meldung an Marco über Eidos (gleiches Geheimnis wie beim Investorenbrief). Darf das Speichern nie stören. */
+async function meldeVerkaufsanfrage(b: z.infer<typeof BrokerLeadCreateSchema>) {
+  const basis = (process.env.EIDOS_API_URL || "https://automatic-leadsystem-production.up.railway.app").replace(/\/+$/, "");
+  const text = [
+    `Name: ${b.firstName} ${b.lastName}`, `E-Mail: ${b.email}`, `Telefon: ${b.phone}`,
+    `Immobilie: ${b.street}, ${b.postalCode} ${b.city}`,
+    `${b.assetType}, ${b.area} m², Baujahr ${b.yearBuilt}, Zustand ${b.condition}, ${b.occupancy}`,
+    `Anlass: ${b.saleReason}, Zeit: ${b.timePressure}`, "", b.ownerNote || "(keine Nachricht)", "",
+    "Alle Angaben: Oikos → Admin → Makler-Leads"
+  ].join("\n");
+  try {
+    const r = await fetch(`${basis}/api/v1/verkauf/meldung`, {
+      method: "POST",
+      headers: { "x-eidos-secret": process.env.EIDOS_API_SECRET ?? "", "Content-Type": "application/json" },
+      body: JSON.stringify({ ort: `${b.postalCode} ${b.city}`, text }),
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (!r.ok) console.warn("[verkaufsanfrage] Meldung nicht angenommen:", r.status);
+  } catch (e) {
+    console.warn("[verkaufsanfrage] Meldung fehlgeschlagen:", e instanceof Error ? e.message : e);
+  }
+}
+
 app.post("/sales-advisor/lead", async (req, res) => {
   if (!leadRateOk(req)) {
     return res.status(429).json({
@@ -457,6 +480,7 @@ app.post("/sales-advisor/lead", async (req, res) => {
       },
       select: { id: true, createdAt: true }
     });
+    void meldeVerkaufsanfrage(body); // bisher lagen Anfragen still unter Admin → Makler-Leads
     return res.json({ ok: true, leadId: lead.id, createdAt: lead.createdAt });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unbekannter Fehler";

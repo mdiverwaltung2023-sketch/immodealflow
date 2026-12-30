@@ -139,6 +139,11 @@ export function Footer() {
                   Kostenlose Rechner
                 </a>
               </li>
+              <li>
+                <a href="/geerbtes-haus-verkaufen" className={link}>
+                  Geerbtes Haus verkaufen
+                </a>
+              </li>
             </ul>
           </motion.nav>
 

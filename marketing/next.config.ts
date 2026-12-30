@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
     return [
       // Empfehlungslinks: Werber-ID muss in der App ankommen
       { source: "/", has: [{ type: "query", key: "ref" }], destination: `${APP}/sign-up`, permanent: false },
+      // Rückweg nach der Registrierung: Der Erben-Rechner steht auf der Eigentümer-Seite (?frei=1 bleibt erhalten)
+      { source: "/werkzeuge/erben-rechner", destination: "/geerbtes-haus-verkaufen", permanent: false },
       ...appPaths.flatMap((p) => [
         { source: `/${p}`, destination: `${APP}/${p}`, permanent: false },
         { source: `/${p}/:path*`, destination: `${APP}/${p}/:path*`, permanent: false },
@@ -38,10 +40,15 @@ const nextConfig: NextConfig = {
   },
   /** Gratis-Rechner kommen aus Eidos (modules/werkzeuge), wie bei Nous und Domos. */
   async rewrites() {
-    const eidos = "https://automatic-leadsystem-production.up.railway.app/api/v1/werkzeuge/oikos";
+    const api = "https://automatic-leadsystem-production.up.railway.app/api/v1";
+    const eidos = `${api}/werkzeuge/oikos`;
     return [
       { source: "/werkzeuge", destination: eidos },
       { source: "/werkzeuge/:slug", destination: `${eidos}/:slug` },
+      // Eigentuemer-Seite samt Formular (Eidos, modules/verkauf)
+      { source: "/geerbtes-haus-verkaufen", destination: `${api}/verkauf` },
+      { source: "/geerbtes-haus-verkaufen/danke", destination: `${api}/verkauf/danke` },
+      { source: "/geerbtes-haus-verkaufen/weg/:token", destination: `${api}/verkauf/weg/:token` },
     ];
   },
   async headers() {

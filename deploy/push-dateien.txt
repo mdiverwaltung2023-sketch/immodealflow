@@ -1,8 +1,6 @@
 # Dateien fuer den naechsten Commit - schreibt Claude vor jedem Push neu.
-frontend/app/werkzeug
-frontend/app/sign-up
-frontend/middleware.ts
+backend/src/index.ts
 marketing/next.config.ts
-marketing/app/robots.ts
+marketing/app/sitemap.ts
 marketing/app/datenschutz/page.tsx
 marketing/components/layout/Footer.tsx
