@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
       { source: "/geerbtes-haus-verkaufen", destination: `${api}/verkauf` },
       { source: "/geerbtes-haus-verkaufen/danke", destination: `${api}/verkauf/danke` },
       { source: "/geerbtes-haus-verkaufen/weg/:token", destination: `${api}/verkauf/weg/:token` },
+      // Versteigerungen je Stadt (Eidos, modules/versteigerung): fuenf Termine offen, Katalog nach Registrierung
+      { source: "/zwangsversteigerungen", destination: `${api}/versteigerungen` },
+      { source: "/zwangsversteigerungen/:stadt", destination: `${api}/versteigerungen/:stadt` },
+      { source: "/zwangsversteigerungen/:stadt/katalog", destination: `${api}/versteigerungen/:stadt/katalog` },
     ];
   },
   async headers() {

@@ -4,7 +4,8 @@ import { SITE_URL } from "@/content/site";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ["", "/pricing", "/verkaufen", "/geerbtes-haus-verkaufen", "/mieten", "/kontakt", "/impressum", "/datenschutz"];
+  const routes = ["", "/pricing", "/verkaufen", "/geerbtes-haus-verkaufen", "/zwangsversteigerungen",
+    ...["duesseldorf", "essen", "krefeld", "duisburg", "wuppertal", "koeln", "dortmund"].map((s) => `/zwangsversteigerungen/${s}`), "/mieten", "/kontakt", "/impressum", "/datenschutz"];
   return routes.map((r) => ({
     url: `${SITE_URL}${r}`,
     changeFrequency: r === "" ? "weekly" : "monthly",

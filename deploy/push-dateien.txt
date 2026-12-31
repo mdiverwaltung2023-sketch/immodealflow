@@ -1,6 +1,3 @@
 # Dateien fuer den naechsten Commit - schreibt Claude vor jedem Push neu.
-backend/src/index.ts
 marketing/next.config.ts
 marketing/app/sitemap.ts
-marketing/app/datenschutz/page.tsx
-marketing/components/layout/Footer.tsx
